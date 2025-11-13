@@ -308,7 +308,8 @@ def func_adl_parameterized_call(
     return decorator
 
 
-def _fill_in_default_arguments(func: Callable, call: ast.Call) -> Tuple[ast.Call, Type]:
+def _fill_in_default_arguments(func: Callable, call: ast.Call) ->Tuple[ast.
+    Call, Type]:
     """Given a call and the function definition:
 
     * Defaults are filled in
@@ -329,44 +330,49 @@ def _fill_in_default_arguments(func: Callable, call: ast.Call) -> Tuple[ast.Call
     Returns:
         Tuple[ast.Call, Type]: The modified call site and return type.
     """
+    # Get the function signature
     sig = inspect.signature(func)
-    i_arg = 0
-    arg_array = list(call.args)
-    keywords = list(call.keywords)
-    for param in sig.parameters.values():
-        if param.name != "self":
-            if len(arg_array) <= i_arg:
-                # See if they specified it as a keyword
-                a, keywords = _find_keyword(keywords, param.name)
-                if a is not None:
-                    arg_array.append(a)  # type: ignore
-                elif param.default is not param.empty:
-                    a = as_literal(param.default)
-                    arg_array.append(a)
-                else:
-                    raise ValueError(f"Argument {param.name} is required")
-
-    # If we are making a change to the call, put in a reference back to the
-    # original call.
-    if len(arg_array) != len(call.args):
-        old_call_ast = call
-        call = copy.copy(call)
-        call.args = arg_array
-        call.keywords = keywords
-        call._old_ast = old_call_ast  # type: ignore
-
-    # Mark the return type - especially if it is missing
-    t_info = get_type_hints(func)
-    return_type = Any
-    if "return" in t_info:
-        return_type = t_info["return"]
-    else:
-        logging.getLogger(__name__).warning(
-            f"Missing return annotation for {func.__name__}" " - assuming Any"
-        )
-        return_type = Any
-
-    return call, return_type  # type: ignore
+    
+    # Convert AST arguments to Python values for binding
+    bound_args = {}
+    for kw in call.keywords:
+        if kw.arg is None:
+            raise ValueError("Cannot handle **kwargs in func_adl functions")
+        try:
+            bound_args[kw.arg] = as_literal(kw.value)
+        except ValueError:
+            # If we can't convert to a literal, just use the AST node
+            bound_args[kw.arg] = kw.value
+    
+    # Bind the arguments
+    try:
+        bound = sig.bind(*[as_literal(arg) if isinstance(arg, ast.Constant) else arg for arg in call.args], **bound_args)
+    except TypeError as e:
+        raise ValueError(f"Error binding arguments to function {func.__name__}: {str(e)}") from e
+    
+    # Apply defaults
+    bound.apply_defaults()
+    
+    # Get return type from type hints
+    return_type = get_type_hints(func).get('return', Any)
+    
+    # Rebuild the call with all arguments as positional in the correct order
+    new_args = []
+    for param_name in sig.parameters:
+        arg_value = bound.arguments[param_name]
+        if isinstance(arg_value, ast.AST):
+            new_args.append(arg_value)
+        else:
+            new_args.append(ast.Constant(value=arg_value))
+    
+    # Create new call node with positional args only
+    new_call = ast.Call(
+        func=call.func,
+        args=new_args,
+        keywords=[],
+    )
+    
+    return new_call, return_type
 
 
 def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Call) -> ast.Call:
