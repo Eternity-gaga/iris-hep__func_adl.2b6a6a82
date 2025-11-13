@@ -53,7 +53,7 @@ class FuncADLNodeTransformer(ast.NodeTransformer):
         if visitor is None:
             return self.generic_visit(node)
         else:
-            return visitor(node, args)
+            return self.generic_visit(node)
 
 
 class FuncADLNodeVisitor(ast.NodeVisitor):
