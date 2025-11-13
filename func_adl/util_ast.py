@@ -444,9 +444,8 @@ class _token_runner:
                 break
         return None, None
 
-    def tokens_till(
-        self, stop_condition: Dict[int, List[str]]
-    ) -> Generator[tokenize.Token, None, None]:  # type: ignore
+    def tokens_till(self, stop_condition: Dict[int, List[str]]) ->Generator[
+        tokenize.Token, None, None]:
         """Yield tokens until we find a stop condition.
 
         * Properly tracks parentheses, etc.
@@ -458,41 +457,35 @@ class _token_runner:
         Returns:
             Generator[tokenize.Token]: The tokens
         """
-        # Keep track of the number of open parens, etc.
-        parens = 0
-        brackets = 0
-        braces = 0
-
-        for t in self._tokenizer:
-            if (
-                t.type in stop_condition
-                and t.string in stop_condition[t.type]
-                and parens == 0
-                and brackets == 0
-                and braces == 0
-            ):
-                return
-
-            # Track things that could fool us
-            if t.type == tokenize.OP:
-                if t.string == "(":
-                    parens += 1
-                elif t.string == ")":
-                    parens -= 1
-                elif t.string == "[":
-                    brackets += 1
-                elif t.string == "]":
-                    brackets -= 1
-                elif t.string == "{":
-                    braces += 1
-                elif t.string == "}":
-                    braces -= 1
-
-            # Ignore comments
-            if t.type == tokenize.COMMENT:
-                continue
-
-            yield t
+        paren_count = 0
+        bracket_count = 0
+        brace_count = 0
+    
+        for token in self._tokenizer:
+            # Track nesting levels
+            if token.type == tokenize.OP:
+                if token.string == '(':
+                    paren_count += 1
+                elif token.string == ')':
+                    paren_count -= 1
+                elif token.string == '[':
+                    bracket_count += 1
+                elif token.string == ']':
+                    bracket_count -= 1
+                elif token.string == '{':
+                    brace_count += 1
+                elif token.string == '}':
+                    brace_count -= 1
+        
+            # Check if we've hit a stop condition
+            if (token.type in stop_condition and 
+                token.string in stop_condition[token.type] and
+                paren_count <= 0 and 
+                bracket_count <= 0 and 
+                brace_count <= 0):
+                break
+            
+            yield token
 
 
 def _get_lambda_in_stream(
