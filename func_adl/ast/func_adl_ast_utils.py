@@ -13,7 +13,7 @@ def is_call_of(node: ast.AST, func_name: str) -> bool:
     if not isinstance(node.func, ast.Name):
         return False
 
-    return node.func.id == func_name
+    return node.func.id.startswith(func_name)
 
 
 def unpack_Call(node: ast.Call) -> Tuple[Optional[str], Optional[List[ast.expr]]]:
