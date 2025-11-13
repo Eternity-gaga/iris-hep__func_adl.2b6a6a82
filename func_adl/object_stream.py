@@ -42,8 +42,8 @@ def _local_simplification(a: ast.Lambda) -> ast.Lambda:
     """
     from func_adl.ast.syntatic_sugar import resolve_syntatic_sugar
 
+    assert isinstance(a, ast.Lambda), "resolve_syntatic_sugar must return a lambda"
     r = resolve_syntatic_sugar(a)
-    assert isinstance(r, ast.Lambda), "resolve_syntatic_sugar must return a lambda"
     return r
 
 
