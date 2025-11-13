@@ -173,7 +173,7 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         lambda_select = lambda_body_replace(
             func_f, make_Select(lambda_body(func_f), func_g)
         )  # type: ast.AST
-        return self.visit(function_call("SelectMany", [source, lambda_select]))
+        return self.visit(function_call("SelectMany", [source, func_f]))
 
     def call_Select(self, node: ast.Call, args: List[ast.AST]):
         r"""
