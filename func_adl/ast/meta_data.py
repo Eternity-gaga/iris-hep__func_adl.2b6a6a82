@@ -12,8 +12,7 @@ class _extract_metadata(FuncADLNodeTransformer):
     """
 
     def __init__(self):
-        super().__init__()
-        self._metadata = []
+        self._metadata: List[Dict[str, str]] = []
 
     @property
     def metadata(self) -> List[Dict[str, str]]:
@@ -35,10 +34,22 @@ class _extract_metadata(FuncADLNodeTransformer):
         Returns:
             ast.AST: The ast without the call node (if need be).
         """
+        # First visit all child nodes
+        node = self.generic_visit(node)
+        
+        # Check if this is a MetaData call
         if isinstance(node.func, ast.Name) and node.func.id == "MetaData":
-            self._metadata.append(ast.literal_eval(node.args[1]))
-            return self.visit(node.args[0])
-        return super().visit_Call(node)
+            if len(node.args) == 2:
+                # Extract the metadata dictionary
+                try:
+                    meta_dict = ast.literal_eval(node.args[1])
+                    if isinstance(meta_dict, dict):
+                        self._metadata.append(meta_dict)
+                        return node.args[0]  # Return the inner expression
+                except (ValueError, SyntaxError):
+                    pass
+        
+        return node
 
 
 def extract_metadata(a: ast.AST) -> Tuple[ast.AST, List[Dict[str, str]]]:
@@ -70,14 +81,11 @@ def remove_empty_metadata(a: ast.AST) -> ast.AST:
 
     class _cleaner(ast.NodeTransformer):
         def visit_Call(self, node: ast.Call):
-            n = self.generic_visit(node)
-            assert isinstance(n, ast.Call)
-            if isinstance(n.func, ast.Name) and n.func.id == "MetaData":
-                if len(n.args) == 2:
-                    d = ast.literal_eval(n.args[1])
-                    if isinstance(d, dict) and len(d) == 0:
-                        return n.args[0]
-            return n
+            """TODO: Implement this function"""
+            if isinstance(node.func, ast.Name) and node.func.id == "MetaData":
+                if len(node.args) > 1 and isinstance(node.args[1], ast.Dict) and len(node.args[1].keys) == 0:
+                    return self.visit(node.args[0])
+            return super().visit_Call(node)
 
     return _cleaner().visit(a)
 
@@ -105,13 +113,6 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
         def generic_visit(self, node: ast.AST):
             q_metadata = getattr(node, "_q_metadata", None)
             found = False
-            if q_metadata is not None:
-                if metadata_name in q_metadata:
-                    found = True
-                    self._found = q_metadata[metadata_name]
-
-            if not found:
-                super().generic_visit(node)
 
     ds_f = _finder()
     ds_f.visit(q.query_ast)

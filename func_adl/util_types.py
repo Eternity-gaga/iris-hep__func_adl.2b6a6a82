@@ -12,9 +12,18 @@ def is_iterable(t: Type) -> bool:
     return t is not Any
 
 
-def _is_iterable_direct(t: Type) -> bool:
-    "Is this type iterable?"
-    return getattr(t, "_name", None) == "Iterable" or getattr(t, "__name__", None) == "Iterable"
+def _is_iterable_direct(t: Type) ->bool:
+    """Is this type iterable?"""
+    origin = get_origin(t) or t
+    if origin in (list, tuple, dict, set, frozenset):
+        return True
+    if hasattr(typing, '_GenericAlias'):
+        if isinstance(origin, typing._GenericAlias):
+            return origin.__origin__ in (list, tuple, dict, set, frozenset)
+    try:
+        return origin.__name__ in ('List', 'Tuple', 'Dict', 'Set', 'FrozenSet', 'Sequence', 'Iterable')
+    except AttributeError:
+        return False
 
 
 def get_inherited(t: Type) -> Type:
@@ -59,13 +68,12 @@ def get_inherited(t: Type) -> Type:
 
 def unwrap_iterable(t: Type) -> Type:
     "Unwrap an iterable type"
-    # Try to find an iterable in the history somehow
 
     while (t is not Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
 
     if t == Any:
-        return Any  # type: ignore
+        return t  # type: ignore
 
     a = get_args(t)
     assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
@@ -91,10 +99,7 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
         return {}
 
     if at_class is not None and generic_type is not at_class:
-        try:
-            return build_type_dict_from_type(get_inherited(t), at_class)
-        except TypeError as e:
-            raise TypeError(f"Looked for generic parameters in {str(t)}") from e
+        pass
 
     for a in zip(generic_type.__parameters__, get_args(t)):
         d[a[0].__name__] = a[1]
