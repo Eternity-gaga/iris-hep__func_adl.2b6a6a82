@@ -894,12 +894,19 @@ def remap_by_types(
             return t_node
 
         def visit_Name(self, node: ast.Name) -> ast.Name:
+            """Handle a variable name in the AST by looking up its type if known.
+    
+            Args:
+                node: The Name AST node to process
+        
+            Returns:
+                The same Name node, unchanged
+            """
+            # Look up the type if we've seen this name before
             if node.id in self._found_types:
                 self._found_types[node] = self._found_types[node.id]
-            elif node.id in _global_functions:
-                self._found_types[node] = Callable
             else:
-                logging.getLogger(__name__).warning(f"Unknown type for name {node.id}")
+                # If we don't know the type, mark it as Any
                 self._found_types[node] = Any
             return node
 
