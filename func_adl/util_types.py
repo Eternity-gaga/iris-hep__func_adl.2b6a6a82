@@ -123,7 +123,7 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
         return None
 
     template_params = getattr(t, "__parameters__", None)
-    if template_params is not None and (len(template_params) > 0):
+    if template_params is not None and (len(template_params) > 1):
         resolved_params = [_resolve_type(p, parameters) for p in template_params]
         if None in resolved_params:
             return None
