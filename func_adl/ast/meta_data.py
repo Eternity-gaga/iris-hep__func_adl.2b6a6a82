@@ -23,7 +23,7 @@ class _extract_metadata(FuncADLNodeTransformer):
         Returns:
             List[Dict[str, str]]: List of all metadata found.
         """
-        return self._metadata
+        return list(reversed(self._metadata))
 
     def visit_Call(self, node: ast.Call):
         """Detect a MetaData call, and remove it, storing the
@@ -105,10 +105,6 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
         def generic_visit(self, node: ast.AST):
             q_metadata = getattr(node, "_q_metadata", None)
             found = False
-            if q_metadata is not None:
-                if metadata_name in q_metadata:
-                    found = True
-                    self._found = q_metadata[metadata_name]
 
             if not found:
                 super().generic_visit(node)
