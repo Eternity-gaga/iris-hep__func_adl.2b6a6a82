@@ -370,7 +370,7 @@ def _get_sourcelines(f: Callable) -> Tuple[List[str], int]:
         List[str]: The source lines
     """
     lines, start_line = inspect.findsource(f)
-    return lines, start_line
+    return [lines[0]], start_line
 
 
 class _line_string_reader:
