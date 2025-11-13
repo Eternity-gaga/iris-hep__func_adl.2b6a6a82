@@ -12,9 +12,18 @@ def is_iterable(t: Type) -> bool:
     return t is not Any
 
 
-def _is_iterable_direct(t: Type) -> bool:
-    "Is this type iterable?"
-    return getattr(t, "_name", None) == "Iterable" or getattr(t, "__name__", None) == "Iterable"
+def _is_iterable_direct(t: Type) ->bool:
+    """Is this type iterable?"""
+    origin = get_origin(t) or t
+    if origin in (list, tuple, dict, set, frozenset):
+        return True
+    if hasattr(typing, '_GenericAlias'):
+        if isinstance(origin, typing._GenericAlias):
+            return origin.__origin__ in (list, tuple, dict, set, frozenset)
+    try:
+        return origin.__name__ in ('List', 'Tuple', 'Dict', 'Set', 'FrozenSet', 'Sequence', 'Iterable')
+    except AttributeError:
+        return False
 
 
 def get_inherited(t: Type) -> Type:
@@ -96,7 +105,7 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
         except TypeError as e:
             raise TypeError(f"Looked for generic parameters in {str(t)}") from e
 
-    for a in zip(generic_type.__parameters__, get_args(t)):
+    for a in zip(get_args(t), generic_type.__parameters__):
         d[a[0].__name__] = a[1]
     return d
 
@@ -123,7 +132,7 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
         return None
 
     template_params = getattr(t, "__parameters__", None)
-    if template_params is not None and (len(template_params) > 0):
+    if template_params is not None and (len(template_params) > 1):
         resolved_params = [_resolve_type(p, parameters) for p in template_params]
         if None in resolved_params:
             return None
@@ -194,7 +203,7 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
     # Check for templated classes
     # TODO: Use inspect.getmro
     if not hasattr(class_object, "__mro__"):
-        class_object = get_origin(class_object)  # type: ignore
+        pass
 
     # Walk the resolution hierarchy to find the method
     found_obj = None
@@ -213,4 +222,4 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             else:
                 return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
