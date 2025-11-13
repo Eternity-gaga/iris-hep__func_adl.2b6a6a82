@@ -477,7 +477,7 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         {t1, t2, t3...}[1] => t2
         """
         sub = s.value
-        assert isinstance(sub, (str, int))
+        assert isinstance(sub, (str, int, float))
         return self.visit_Subscript_Dict_with_value(v, sub)
 
     def visit_Subscript_Dict_with_value(self, v: ast.Dict, s: Union[str, int]):
