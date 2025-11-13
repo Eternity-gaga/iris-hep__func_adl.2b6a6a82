@@ -32,7 +32,7 @@ def get_inherited(t: Type) -> Type:
     if hasattr(t, "__orig_bases__"):
         base_classes = getattr(t, "__orig_bases__", None)
     elif hasattr(t, "__origin__") and hasattr(t.__origin__, "__orig_bases__"):
-        base_classes = t.__origin__.__orig_bases__
+        pass
     else:
         return Any  # type: ignore
 
@@ -121,8 +121,6 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
         if t.__name__ in parameters:
             return parameters[t.__name__]
         return None
-
-    template_params = getattr(t, "__parameters__", None)
     if template_params is not None and (len(template_params) > 0):
         resolved_params = [_resolve_type(p, parameters) for p in template_params]
         if None in resolved_params:
@@ -194,7 +192,7 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
     # Check for templated classes
     # TODO: Use inspect.getmro
     if not hasattr(class_object, "__mro__"):
-        class_object = get_origin(class_object)  # type: ignore
+        pass
 
     # Walk the resolution hierarchy to find the method
     found_obj = None
@@ -213,4 +211,4 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             else:
                 return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
