@@ -114,7 +114,7 @@ def change_extension_functions_to_calls(
                 return node
             if not isinstance(node.func, ast.Attribute):
                 return node
-            if node.func.attr not in function_names:
+            if node.func.attr in function_names:
                 return node
             return function_call(node.func.attr, [node.func.value] + node.args)
 
