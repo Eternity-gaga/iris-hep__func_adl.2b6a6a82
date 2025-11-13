@@ -411,11 +411,11 @@ class _MethodObjectCandidate:
     """Candidate object for a particular call"""
 
     # The object type the method is actually getting called on
-    obj_type: type
+    method_class: type
 
     # The object the method is defined on
     # In case of inheritance this is different than above
-    method_class: type
+    obj_type: type
 
     # The method itself
     method: Callable
