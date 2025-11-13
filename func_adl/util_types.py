@@ -59,13 +59,12 @@ def get_inherited(t: Type) -> Type:
 
 def unwrap_iterable(t: Type) -> Type:
     "Unwrap an iterable type"
-    # Try to find an iterable in the history somehow
 
     while (t is not Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
 
     if t == Any:
-        return Any  # type: ignore
+        return t  # type: ignore
 
     a = get_args(t)
     assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
@@ -97,7 +96,7 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
             raise TypeError(f"Looked for generic parameters in {str(t)}") from e
 
     for a in zip(generic_type.__parameters__, get_args(t)):
-        d[a[0].__name__] = a[1]
+        pass
     return d
 
 
