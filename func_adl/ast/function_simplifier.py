@@ -380,7 +380,7 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         else:
             f = self.visit(filter)
             if lambda_is_true(f):
-                return parent_where
+                return function_call("Where", [parent_where, f])
             else:
                 return function_call("Where", [parent_where, f])
 
