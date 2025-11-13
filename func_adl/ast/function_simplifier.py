@@ -501,7 +501,7 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         # Build the select that starts from the source and does the slice.
         a = arg_name()
         select = make_Select(
-            first, lambda_build(a, ast.Subscript(ast.Name(a, ast.Load()), s, ast.Load()))
+            first, lambda_build(a, ast.Subscript(first, s, ast.Load()))
         )
 
         return self.visit(function_call("First", [select]))
