@@ -804,10 +804,31 @@ def remap_by_types(
             self._found_types[node] = Callable
             return node
 
-        def visit_UnaryOp(self, node: ast.UnaryOp) -> Any:
-            t_node = self.generic_visit(node)
-            self._found_types[node] = self._found_types[node.operand]
-            self._found_types[t_node] = self._found_types[node.operand]
+        def visit_UnaryOp(self, node: ast.UnaryOp) ->Any:
+            t_node = super().generic_visit(node)
+            assert isinstance(t_node, ast.UnaryOp)
+    
+            # Get the type of the operand
+            operand_type = self.lookup_type(t_node.operand)
+    
+            # Determine result type based on operation
+            if isinstance(t_node.op, (ast.UAdd, ast.USub)):
+                # For + and - unary ops, result type matches operand
+                result_type = operand_type
+            elif isinstance(t_node.op, ast.Not):
+                # For 'not' operation, result is always boolean
+                result_type = bool
+            elif isinstance(t_node.op, ast.Invert):
+                # For bitwise invert (~), result is integer
+                result_type = int
+            else:
+                # Unknown operation - default to Any
+                result_type = Any
+    
+            # Store the result types
+            self._found_types[node] = result_type
+            self._found_types[t_node] = result_type
+    
             return t_node
 
         def visit_BinOp(self, node: ast.BinOp) -> Any:
