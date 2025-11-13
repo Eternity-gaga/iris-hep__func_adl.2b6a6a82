@@ -48,24 +48,24 @@ def make_args_unique(a: ast.Lambda) -> ast.Lambda:
             self._arg_stack: List[Tuple[str, str]] = []
             self._seen_lambda = False
 
-        def visit_Lambda(self, node: ast.Lambda) -> ast.Lambda:
-            if self._seen_lambda:
-                mapping = [(a.arg, a.arg) for a in node.args.args]
-            else:
-                mapping = [(a.arg, arg_name()) for a in node.args.args]
-                self._seen_lambda = True
-
-            for old, new in mapping:
-                self._arg_stack.append((old, new))
-
-            r = self.generic_visit(node)
-            assert isinstance(r, ast.Lambda)
-
-            r.args.args = [ast.arg(arg=new, annotation=None) for old, new in mapping]
+        def visit_Lambda(self, node: ast.Lambda) ->ast.Lambda:
+            """TODO: Implement this function"""
+            self._seen_lambda = True
+    
+            # Process each argument, creating new unique names
             for arg in node.args.args:
+                new_name = arg_name()
+                self._arg_stack.append((arg.arg, new_name))
+                arg.arg = new_name
+    
+            # Visit the body to handle nested lambdas and name references
+            new_body = self.visit(node.body)
+    
+            # Clean up the argument stack
+            for _ in node.args.args:
                 self._arg_stack.pop()
-
-            return r
+    
+            return ast.Lambda(args=node.args, body=new_body)
 
         def visit_Name(self, node: ast.Name) -> ast.Name:
             for n in reversed(self._arg_stack):
