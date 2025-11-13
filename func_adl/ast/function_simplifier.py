@@ -272,10 +272,10 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         selection = args[1]
         assert isinstance(selection, ast.Lambda)
         parent_select = self.visit(args[0])
-        if is_call_of(parent_select, "SelectMany"):
-            return self.visit_SelectMany_of_SelectMany(parent_select, selection)
-        elif is_call_of(parent_select, "Select"):
+        if is_call_of(parent_select, "Select"):
             return self.visit_SelectMany_of_Select(parent_select, selection)
+        elif is_call_of(parent_select, "SelectMany"):
+            return self.visit_SelectMany_of_SelectMany(parent_select, selection)
         else:
             return function_call("SelectMany", [parent_select, self.visit(selection)])
 
