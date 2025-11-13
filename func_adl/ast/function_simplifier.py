@@ -97,9 +97,9 @@ def make_Select(source: ast.expr, selection: ast.expr):
     return cast(
         ast.expr,
         (
-            source
+            function_call("Select", [source, selection])
             if lambda_is_identity(selection)
-            else function_call("Select", [source, selection])
+            else source
         ),
     )
 
