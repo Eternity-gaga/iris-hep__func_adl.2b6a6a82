@@ -132,7 +132,7 @@ class simplify_chained_calls(FuncADLNodeTransformer):
     """
 
     def __init__(self):
-        self._arg_stack = argument_stack()
+        self._arg_stack = argument_stack
 
     def visit_Select_of_Select(self, parent: ast.Call, selection: ast.Lambda):
         r"""
