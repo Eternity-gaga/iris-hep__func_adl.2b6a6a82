@@ -115,13 +115,20 @@ def _is_method_call_on_first(node: ast.Call):
     """
     Determine if this is a call like First(seq).method(args).
     """
+    # Check if this is a method call (has attribute as function)
     if not isinstance(node.func, ast.Attribute):
         return False
-
-    if not is_call_of(node.func.value, "First"):
+    
+    # Check if the method is being called on a function call result
+    if not isinstance(node.func.value, ast.Call):
         return False
-
-    return True
+    
+    # Check if that function call is to 'First'
+    first_call = node.func.value
+    if not isinstance(first_call.func, ast.Name):
+        return False
+    
+    return first_call.func.id == 'First'
 
 
 class simplify_chained_calls(FuncADLNodeTransformer):
