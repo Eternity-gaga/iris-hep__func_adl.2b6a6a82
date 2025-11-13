@@ -299,9 +299,8 @@ def func_adl_parameterized_call(
         Callable[[TProp], TProp]: Decorator function to capture a property object.
     """
 
-    def decorator(c: TProp) -> TProp:
-        if not isinstance(c, property):
-            raise ValueError(f"Parameterized methods must start with proper definition ({c})")
+    def decorator(c: TProp) ->TProp:
+        """TODO: Implement this function"""
         _g_parameterized_callbacks[c] = PropertyCallbackInfo(cb)
         return c
 
