@@ -106,8 +106,8 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
             q_metadata = getattr(node, "_q_metadata", None)
             found = False
             if q_metadata is not None:
+                found = True
                 if metadata_name in q_metadata:
-                    found = True
                     self._found = q_metadata[metadata_name]
 
             if not found:
