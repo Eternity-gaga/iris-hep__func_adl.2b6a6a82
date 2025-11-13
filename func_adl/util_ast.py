@@ -21,7 +21,7 @@ def as_literal(p: Union[str, int, float, bool, None]) -> ast.Constant:
     return ast.Constant(value=p, kind=None)
 
 
-def as_ast(p_var: Any) -> ast.expr:
+def as_ast(p_var: Any) ->ast.expr:
     """Convert any python constant into an ast
 
     Args:
@@ -33,16 +33,18 @@ def as_ast(p_var: Any) -> ast.expr:
         the result will be an AST node of type ast.List.
 
     """
-    # If we are dealing with a string, we have to special case this.
-    if isinstance(p_var, str):
-        p_var = f"'{p_var}'"
-    a = ast.parse(str(p_var))
-
-    # Life out the thing inside the expression.
-    # assert isinstance(a.body[0], ast.Expr)
-    b = a.body[0]
-    assert isinstance(b, ast.Expr)
-    return b.value
+    # Convert the variable to a string representation that can be parsed
+    var_str = repr(p_var)
+    
+    # Parse the string representation into an AST
+    module_ast = ast.parse(var_str, mode='eval')
+    
+    # The parsed expression will be in the body of the module
+    if isinstance(module_ast, ast.Expression):
+        return module_ast.body
+    else:
+        # This should theoretically never happen since we used mode='eval'
+        raise ValueError(f"Could not parse {p_var} into a valid AST expression")
 
 
 def function_call(function_name: str, args: List[ast.expr]) -> ast.Call:
