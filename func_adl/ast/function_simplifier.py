@@ -523,9 +523,6 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         if type(v) is ast.Dict:
             return self.visit_Subscript_Dict(v, s)
 
-        if is_call_of(v, "First"):
-            return self.visit_Subscript_Of_First(v.args[0], s)
-
         # Nothing interesting, so do the normal thing several levels down.
         return ast.Subscript(v, s, ast.Load())
 
