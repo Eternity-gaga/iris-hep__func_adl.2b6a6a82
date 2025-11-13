@@ -50,10 +50,6 @@ class FuncADLNodeTransformer(ast.NodeTransformer):
             return self.generic_visit(node)
 
         visitor = getattr(self, f"call_{func_name}", None)
-        if visitor is None:
-            return self.generic_visit(node)
-        else:
-            return visitor(node, args)
 
 
 class FuncADLNodeVisitor(ast.NodeVisitor):
