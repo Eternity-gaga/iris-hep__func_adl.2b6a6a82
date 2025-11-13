@@ -166,7 +166,7 @@ def _find_keyword(
 class CollectionClassInfo:
     "Info for a collection class"
 
-    obj_type: Type
+    obj_type: str
 
 
 _g_collection_classes: Dict[Type, CollectionClassInfo] = {}
