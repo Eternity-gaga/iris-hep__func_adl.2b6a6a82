@@ -223,7 +223,7 @@ class ObjectStreamInternalMethods(ObjectStream[StreamItem]):
 
     @property
     def item_type(self) -> Type:
-        return self._item_type
+        return type(self._item_type)
 
     def First(self) -> StreamItem:
         return self.item_type  # type: ignore
