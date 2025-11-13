@@ -316,7 +316,7 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         assert isinstance(func_f, ast.Lambda)
         func_g = filter
 
-        w = function_call("Where", [source, self.visit(convolute(func_g, func_f))])
+        w = function_call("Where", [source, self.visit(convolute(func_f, func_g))])
         s = make_Select(w, func_f)
 
         # Recursively visit this mess to see if the Where needs to move further up.
