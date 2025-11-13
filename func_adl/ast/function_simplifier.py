@@ -77,19 +77,33 @@ def make_args_unique(a: ast.Lambda) -> ast.Lambda:
 
 
 def convolute(ast_g: ast.Lambda, ast_f: ast.Lambda):
-    "Return an AST that represents g(f(args))"
-    # Combine the lambdas into a single call by calling g with f as an argument
-    l_g = make_args_unique(lambda_unwrap(ast_g))
-    l_f = make_args_unique(lambda_unwrap(ast_f))
-
-    x = arg_name()
-    f_arg = ast.Name(x, ast.Load())
-    call_g = ast.Call(l_g, [ast.Call(l_f, [f_arg], [])], [])
-
-    call_g_lambda = lambda_build(x, call_g)
-
-    # Build a new call to nest the functions
-    return call_g_lambda
+    """Return an AST that represents g(f(args))"""
+    # Make copies with unique argument names
+    g = make_args_unique(ast_g)
+    f = make_args_unique(ast_f)
+    
+    # Get the argument name from f (inner function)
+    arg_name = f.args.args[0].arg
+    
+    # Create the call to f with the argument
+    f_call = ast.Call(
+        func=f,
+        args=[ast.Name(id=arg_name, ctx=ast.Load())],
+        keywords=[]
+    )
+    
+    # Create the call to g with the result of f
+    g_call = ast.Call(
+        func=g,
+        args=[f_call],
+        keywords=[]
+    )
+    
+    # Create and return the new lambda
+    return ast.Lambda(
+        args=f.args,
+        body=g_call
+    )
 
 
 def make_Select(source: ast.expr, selection: ast.expr):
