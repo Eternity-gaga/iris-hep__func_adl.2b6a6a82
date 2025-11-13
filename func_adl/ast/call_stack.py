@@ -49,7 +49,6 @@ class stack_frame:
         self._arg_stack = arg_stack
 
     def __enter__(self):
-        self._arg_stack.push_stack_frame()
         return None
 
     def __exit__(self, type, value, traceback):
