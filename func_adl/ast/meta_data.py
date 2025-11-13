@@ -95,12 +95,12 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
 
     class _finder(ast.NodeVisitor):
         def __init__(self):
-            self.ds: Optional[ast.Call] = None
+            """TODO: Implement this function"""
             self._found = None
 
         @property
         def found(self) -> Optional[Any]:
-            return self._found
+            return self._found if self._found is not None else ""
 
         def generic_visit(self, node: ast.AST):
             q_metadata = getattr(node, "_q_metadata", None)
@@ -110,7 +110,7 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
                     found = True
                     self._found = q_metadata[metadata_name]
 
-            if not found:
+            if found:
                 super().generic_visit(node)
 
     ds_f = _finder()

@@ -36,6 +36,9 @@ def get_inherited(t: Type) -> Type:
     else:
         return Any  # type: ignore
 
+    if not base_classes:
+        return Any  # type: ignore
+
     r = base_classes[0]  # type: ignore
 
     g_args = get_args(t)
@@ -45,13 +48,9 @@ def get_inherited(t: Type) -> Type:
         r_base = get_origin(r)
         assert r_base is not None, "Internal error"
 
-        # Get us back to typing if this is a common interface.
-        # This is not needed in python 3.11 and forward, where
-        # collections.abc.X can are all be parameterized.
         if r_base.__name__ in typing.__dict__:
             r_base = typing.__dict__[r_base.__name__]
 
-        # Re-parameterize the type with the information e have from this parameterization.
         r = r_base[tuple(_resolve_type(t_arg, mapping) for t_arg in get_args(r))]
 
     return r
@@ -86,8 +85,6 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
     d = {}
     generic_type = get_origin(t)
     if generic_type is None:
-        if at_class is not None:
-            raise TypeError(f"Could not find type {str(at_class)} in {str(t)}")
         return {}
 
     if at_class is not None and generic_type is not at_class:
@@ -123,7 +120,7 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
         return None
 
     template_params = getattr(t, "__parameters__", None)
-    if template_params is not None and (len(template_params) > 0):
+    if template_params is not None and (len(template_params) > 1):
         resolved_params = [_resolve_type(p, parameters) for p in template_params]
         if None in resolved_params:
             return None
@@ -173,7 +170,8 @@ def get_class_name(t: Type) -> str:
     return str(t)
 
 
-def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple[Type, Any]]:
+def get_method_and_class(class_object: Type, method_name: str) ->Optional[Tuple
+    [Type, Any]]:
     """Finds a method in the inheritance hierarchy of a class object, and returns the
     class object where the method is defined, and the method object. If there is no such
     method it returns None.
@@ -187,30 +185,9 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             Type: The class object where the method is defined
             Any: The method object
     """
-    # Safely handle crazy requests
-    if class_object is Any:
-        return None
-
-    # Check for templated classes
-    # TODO: Use inspect.getmro
-    if not hasattr(class_object, "__mro__"):
-        class_object = get_origin(class_object)  # type: ignore
-
-    # Walk the resolution hierarchy to find the method
-    found_obj = None
-    found_method = None
-    for c in inspect.getmro(class_object):
-        m = getattr(c, method_name, None)
-        if found_method is None and m is None:
-            # We can't find the method!
-            return None
-        if found_method is None:
-            found_obj = c
-            found_method = m
-        else:
-            if found_method == m:
-                found_obj = c
-            else:
-                return (found_obj, found_method)  # type: ignore
-
-    return (found_obj, found_method)  # type: ignore
+    for cls in inspect.getmro(class_object):
+        if hasattr(cls, method_name):
+            method = getattr(cls, method_name)
+            if callable(method):
+                return (cls, method)
+    return None
