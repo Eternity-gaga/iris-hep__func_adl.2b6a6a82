@@ -21,7 +21,7 @@ def _generate_count_call(seq: ast.expr, lambda_string: str = "lambda acc,v: acc+
 
 
 class aggregate_node_transformer(ast.NodeTransformer):
-    r"""
+    """
     Look for a few terminals and translate them into calls to Aggregate instead:
 
         Count()
@@ -29,18 +29,14 @@ class aggregate_node_transformer(ast.NodeTransformer):
     """
 
     def visit_Call(self, node):
-        if type(node.func) is ast.Name:
-            if (node.func.id == "len" or node.func.id == "Count") and (len(node.args) == 1):
-                # This is a len(sequence) call, which should be turned into a .Count() call.
-                return _generate_count_call(self.visit(node.args[0]))
-            elif node.func.id == "Sum":
-                return _generate_count_call(self.visit(node.args[0]), "lambda acc,v: acc + v")
-            elif node.func.id == "Max":
-                return _generate_count_call(
-                    self.visit(node.args[0]), "lambda acc,v: acc if acc > v else v"
-                )
-            elif node.func.id == "Min":
-                return _generate_count_call(
-                    self.visit(node.args[0]), "lambda acc,v: acc if acc < v else v"
-                )
-        return self.generic_visit(node)
+        """TODO: Implement this function"""
+        # Check if this is a Count() call with no arguments
+        if (isinstance(node.func, ast.Name) 
+                and node.func.id == 'Count' 
+                and len(node.args) == 0 
+                and node.keywords == []):
+            # Generate the aggregate call for counting
+            return _generate_count_call(ast.Name(id='_', ctx=ast.Load()))
+        
+        # For all other calls, return them unchanged
+        return node
