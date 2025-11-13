@@ -150,7 +150,7 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         func_g = selection
 
         # Convolute the two functions
-        new_selection = self.visit(convolute(func_g, func_f))
+        new_selection = self.visit(convolute(func_f, func_g))
 
         # And return the parent select with the new selection function
         return make_Select(source, new_selection)
