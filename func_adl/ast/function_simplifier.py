@@ -316,11 +316,14 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         assert isinstance(func_f, ast.Lambda)
         func_g = filter
 
-        w = function_call("Where", [source, self.visit(convolute(func_g, func_f))])
-        s = make_Select(w, func_f)
-
-        # Recursively visit this mess to see if the Where needs to move further up.
-        return self.visit(s)
+        # Convolute the filter g with the selection function f to get g(f(x))
+        convoluted_filter = self.visit(convolute(func_g, func_f))
+    
+        # Create Where(seq, x: g(f(x)))
+        where_call = function_call("Where", [source, convoluted_filter])
+    
+        # Create Select(Where(...), f)
+        return make_Select(where_call, func_f)
 
     def visit_Where_of_SelectMany(self, parent, filter):
         """
