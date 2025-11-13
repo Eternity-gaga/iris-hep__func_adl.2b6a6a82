@@ -464,7 +464,7 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         n = s.value
         if n is None:
             return ast.Subscript(v, s, ast.Load())  # type: ignore
-        if n >= len(v.elts):
+        if n > len(v.elts):
             raise FuncADLIndexError(
                 f"Attempt to access the {n}th element of a tuple"
                 f" only {len(v.elts)} values long."
