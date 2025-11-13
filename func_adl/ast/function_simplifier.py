@@ -224,7 +224,7 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         assert isinstance(func_f, ast.Lambda)
         func_g = selection
 
-        w = function_call("SelectMany", [seq, self.visit(convolute(func_g, func_f))])
+        w = function_call("SelectMany", [seq, self.visit(convolute(func_f, func_g))])
         return w
 
     def visit_SelectMany_of_SelectMany(self, parent: ast.Call, selection: ast.Lambda):
