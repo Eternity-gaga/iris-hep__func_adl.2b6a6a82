@@ -43,34 +43,34 @@ def make_args_unique(a: ast.Lambda) -> ast.Lambda:
     """
 
     class replace_args(ast.NodeTransformer):
+
         def __init__(self):
-            ast.NodeTransformer.__init__(self)
-            self._arg_stack: List[Tuple[str, str]] = []
-            self._seen_lambda = False
+            """Initialize the name mapping dictionary"""
+            self.name_map = {}
 
         def visit_Lambda(self, node: ast.Lambda) -> ast.Lambda:
-            if self._seen_lambda:
-                mapping = [(a.arg, a.arg) for a in node.args.args]
-            else:
-                mapping = [(a.arg, arg_name()) for a in node.args.args]
-                self._seen_lambda = True
-
-            for old, new in mapping:
-                self._arg_stack.append((old, new))
-
-            r = self.generic_visit(node)
-            assert isinstance(r, ast.Lambda)
-
-            r.args.args = [ast.arg(arg=new, annotation=None) for old, new in mapping]
+            """Visit a lambda node and replace its argument names with unique ones"""
+            # Save old mapping
+            old_map = self.name_map.copy()
+        
+            # Create new unique names for each argument
             for arg in node.args.args:
-                self._arg_stack.pop()
-
-            return r
+                new_name = arg_name()
+                self.name_map[arg.arg] = new_name
+                arg.arg = new_name
+            
+            # Visit the body with the new names
+            new_body = self.visit(node.body)
+        
+            # Restore old mapping
+            self.name_map = old_map
+        
+            return ast.Lambda(args=node.args, body=new_body)
 
         def visit_Name(self, node: ast.Name) -> ast.Name:
-            for n in reversed(self._arg_stack):
-                if n[0] == node.id:
-                    return ast.Name(id=n[1])
+            """Visit a name node and replace it if it's a mapped argument name"""
+            if node.id in self.name_map:
+                return ast.Name(id=self.name_map[node.id], ctx=node.ctx)
             return node
 
     return replace_args().visit(copy.deepcopy(a))
