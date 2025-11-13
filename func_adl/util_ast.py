@@ -608,27 +608,30 @@ def _parse_source_for_lambda(
             return [a.arg for a in lda.args.args]
 
         caller_arg_list = inspect.getfullargspec(ast_source).args
-        good_lambdas = [
-            lda for lda in lambdas_to_search if lambda_arg_list(lda) == caller_arg_list
-        ]
-        if len(good_lambdas) == 0:
-            raise ValueError(
-                f"Internal Error - Found no lambda in source with the arguments {caller_arg_list}"
-            )
+        if len(lambdas_to_search) > 1:
+            good_lambdas = [
+                lda for lda in lambdas_to_search if lambda_arg_list(lda) == caller_arg_list
+            ]
+            if len(good_lambdas) == 0:
+                raise ValueError(
+                    f"Internal Error - Found no lambda in source with the arguments {caller_arg_list}"
+                )
 
-        if len(good_lambdas) > 1:
-            raise ValueError(
-                "Found multiple calls on same line"
-                + ("" if caller_name is None else f" for {caller_name}")
-                + " - split the calls across "
-                """lines or change lambda argument names so they are different. For example change:
-                    df.Select(lambda x: x + 1).Select(lambda x: x + 2)
-                    to:
-                    df.Select(lambda x: x + 1).Select(lambda y: y + 2)
-                """
-            )
+            if len(good_lambdas) > 1:
+                raise ValueError(
+                    "Found multiple calls on same line"
+                    + ("" if caller_name is None else f" for {caller_name}")
+                    + " - split the calls across "
+                    """lines or change lambda argument names so they are different. For example change:
+                        df.Select(lambda x: x + 1).Select(lambda x: x + 2)
+                        to:
+                        df.Select(lambda x: x + 1).Select(lambda y: y + 2)
+                    """
+                )
 
-        lda = good_lambdas[0]
+            lda = good_lambdas[0]
+        else:
+            lda = lambdas_to_search[0]
 
     return lda
 
