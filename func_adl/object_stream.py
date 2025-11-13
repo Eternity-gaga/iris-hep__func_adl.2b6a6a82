@@ -222,8 +222,6 @@ class ObjectStream(Generic[T]):
                 add_md = True
             if add_md:
                 q_metadata[k] = v  # type: ignore
-
-        base_ast = self.query_ast
         if len(q_metadata) > 0:
             new_self = self.clone_with_new_ast(copy.copy(base_ast), self.item_type)
             new_self.query_ast._q_metadata = q_metadata  # type: ignore
