@@ -96,7 +96,7 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
         except TypeError as e:
             raise TypeError(f"Looked for generic parameters in {str(t)}") from e
 
-    for a in zip(generic_type.__parameters__, get_args(t)):
+    for a in zip(get_args(t), generic_type.__parameters__):
         d[a[0].__name__] = a[1]
     return d
 
@@ -123,7 +123,7 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
         return None
 
     template_params = getattr(t, "__parameters__", None)
-    if template_params is not None and (len(template_params) > 0):
+    if template_params is not None and (len(template_params) > 1):
         resolved_params = [_resolve_type(p, parameters) for p in template_params]
         if None in resolved_params:
             return None
