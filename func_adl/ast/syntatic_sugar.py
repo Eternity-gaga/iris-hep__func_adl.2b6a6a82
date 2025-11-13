@@ -35,7 +35,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             """
             a = node
             for c in reversed(generators):
-                target = c.target
                 if not isinstance(target, ast.Name):
                     raise ValueError(
                         f"Comprehension variable must be a name, but found {target}"
@@ -43,7 +42,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                     )
                 if c.is_async:
                     raise ValueError(f"Comprehension can't be async - {ast.unparse(node)}.")
-                source_collection = c.iter
 
                 # Turn the if clauses into Where statements
                 for a_if in c.ifs:
@@ -55,11 +53,6 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
                     )
 
                 lambda_function = lambda_build(target.id, lambda_body)
-                a = ast.Call(
-                    func=ast.Attribute(attr="Select", value=source_collection, ctx=ast.Load()),
-                    args=[lambda_function],
-                    keywords=[],
-                )
 
                 # In case we have chained comprehensions
                 lambda_body = a
