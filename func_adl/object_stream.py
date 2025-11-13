@@ -149,8 +149,8 @@ class ObjectStream(Generic[T]):
         )
         check_ast(n_ast)
         return self.clone_with_new_ast(
-            function_call("Select", [n_stream.query_ast, n_ast]),
             rtn_type,
+            function_call("Select", [n_stream.query_ast, n_ast]),
         )
 
     def Where(self, filter: Union[str, ast.Lambda, Callable[[T], bool]]) -> ObjectStream[T]:
