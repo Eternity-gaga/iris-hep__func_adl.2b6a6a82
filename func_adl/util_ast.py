@@ -159,8 +159,8 @@ def lambda_body_replace(lam: ast.Lambda, new_expr: ast.expr) -> ast.Lambda:
     return new_lam
 
 
-def lambda_assure(east: ast.AST, nargs: Optional[int] = None):
-    r"""
+def lambda_assure(east: ast.AST, nargs: Optional[int]=None):
+    """
     Make sure the Python expression ast is a lambda call, and that it has the right number of args.
 
     Args:
@@ -168,11 +168,12 @@ def lambda_assure(east: ast.AST, nargs: Optional[int] = None):
         nargs:      number of args it is required to have. If None, no check is done.
     """
     if not lambda_test(east, nargs):
-        raise Exception(
-            "Expression AST is not a lambda function with the right number of arguments"
-        )
-
-    return east
+        if not isinstance(east, (ast.Lambda, ast.Module)):
+            raise Exception(f"AST is not a lambda or module containing lambda: {type(east)}")
+        if nargs is not None:
+            actual_args = len(lambda_unwrap(east).args.args)
+            raise Exception(f"Lambda has {actual_args} arguments but expected {nargs}")
+        raise Exception("AST is not a valid lambda expression")
 
 
 def lambda_is_identity(lam: ast.AST) -> bool:
