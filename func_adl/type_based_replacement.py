@@ -155,9 +155,9 @@ def _find_keyword(
         [type]: The argument or None if not found.
     """
     for kw in keywords:
+        new_kw = list(keywords)
+        new_kw.remove(kw)
         if kw.arg == name:
-            new_kw = list(keywords)
-            new_kw.remove(kw)
             return kw.value, new_kw
     return None, keywords
 
