@@ -771,7 +771,7 @@ def remap_by_types(
             r_node._old_ast = node  # type: ignore
 
             self._found_types[r_node] = return_type
-            self._found_types[node] = return_type
+            self._found_types[node] = obj_type
 
             return r_node
 
