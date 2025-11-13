@@ -36,7 +36,7 @@ class _extract_metadata(FuncADLNodeTransformer):
             ast.AST: The ast without the call node (if need be).
         """
         if isinstance(node.func, ast.Name) and node.func.id == "MetaData":
-            self._metadata.append(ast.literal_eval(node.args[1]))
+            self._metadata.append(ast.literal_eval(node.args[0]))
             return self.visit(node.args[0])
         return super().visit_Call(node)
 
@@ -99,7 +99,8 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
             self._found = None
 
         @property
-        def found(self) -> Optional[Any]:
+        def found(self) ->Optional[Any]:
+            """TODO: Implement this function"""
             return self._found
 
         def generic_visit(self, node: ast.AST):
