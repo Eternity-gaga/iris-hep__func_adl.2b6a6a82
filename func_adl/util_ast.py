@@ -171,8 +171,8 @@ def lambda_assure(east: ast.AST, nargs: Optional[int] = None):
         raise Exception(
             "Expression AST is not a lambda function with the right number of arguments"
         )
-
-    return east
+    else:
+        return east
 
 
 def lambda_is_identity(lam: ast.AST) -> bool:
