@@ -140,6 +140,7 @@ def func_adl_callable(
     # TODO: Do we really need to register this inside the decorator? Can we just register
     #       and return the function?
     def decorate(function: Callable):
+        """Register the function with func_adl so it can be used in expressions"""
         register_func_adl_function(function, processor)
         return function
 
