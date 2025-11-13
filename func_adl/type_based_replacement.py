@@ -465,8 +465,11 @@ def remap_by_types(
 
     class type_transformer(ast.NodeTransformer, Generic[S]):
         def __init__(self, o_stream: ObjectStream[S]):
+            """Initialize the type transformer with an ObjectStream and empty type tracking"""
             self._stream = o_stream
-            self._found_types: Dict[Union[str, object], Union[type, object]] = {var_name: var_type}
+            self._found_types: Dict[Union[str, ast.AST], Type] = {}
+            ast.NodeTransformer.__init__(self)
+            ast.NodeVisitor.__init__(self)
 
         @property
         def stream(self) -> ObjectStream[S]:
