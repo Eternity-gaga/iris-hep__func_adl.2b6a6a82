@@ -549,18 +549,3 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         )
 
         return self.visit(function_call("First", [select]))
-
-    def visit_Attribute(self, node):
-        """
-        If this is a reference against a dict, then we can de-ref it if there is a key.
-        Otherwise, we need to make sure to make a new version of the Attribute so it does
-        not get reused'
-        """
-        if is_call_of(node.value, "First"):
-            return self.visit_Attribute_Of_First(node.value.args[0], node.attr)  # type: ignore
-
-        visited_value = self.visit(node.value)
-        if isinstance(visited_value, ast.Dict):
-            return self.visit_Subscript_Dict_with_value(visited_value, node.attr)
-
-        return ast.Attribute(value=visited_value, attr=node.attr, ctx=ast.Load())
