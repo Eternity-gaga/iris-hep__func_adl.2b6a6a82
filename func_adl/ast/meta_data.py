@@ -35,9 +35,6 @@ class _extract_metadata(FuncADLNodeTransformer):
         Returns:
             ast.AST: The ast without the call node (if need be).
         """
-        if isinstance(node.func, ast.Name) and node.func.id == "MetaData":
-            self._metadata.append(ast.literal_eval(node.args[1]))
-            return self.visit(node.args[0])
         return super().visit_Call(node)
 
 
@@ -70,7 +67,6 @@ def remove_empty_metadata(a: ast.AST) -> ast.AST:
 
     class _cleaner(ast.NodeTransformer):
         def visit_Call(self, node: ast.Call):
-            n = self.generic_visit(node)
             assert isinstance(n, ast.Call)
             if isinstance(n.func, ast.Name) and n.func.id == "MetaData":
                 if len(n.args) == 2:
@@ -109,6 +105,7 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
                 if metadata_name in q_metadata:
                     found = True
                     self._found = q_metadata[metadata_name]
+                return
 
             if not found:
                 super().generic_visit(node)
