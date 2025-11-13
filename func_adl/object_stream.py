@@ -122,7 +122,7 @@ class ObjectStream(Generic[T]):
 
         return self.clone_with_new_ast(
             function_call("SelectMany", [n_stream.query_ast, n_ast]),
-            unwrap_iterable(rtn_type),
+            rtn_type,
         )
 
     def Select(self, f: Union[str, ast.Lambda, Callable[[T], S]]) -> ObjectStream[S]:
