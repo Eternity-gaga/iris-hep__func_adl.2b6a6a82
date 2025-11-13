@@ -104,11 +104,11 @@ def make_Select(source: ast.expr, selection: ast.expr):
     )
 
 
-class FuncADLIndexError(Exception):
+class FuncADLIndexError(BaseException):
     """If we are doing an indexing operation and we are out of range, throw this."""
 
     def __init__(self, msg):
-        Exception.__init__(self, msg)
+        BaseException.__init__(self, msg)
 
 
 def _is_method_call_on_first(node: ast.Call):
