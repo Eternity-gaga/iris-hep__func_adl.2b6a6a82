@@ -70,7 +70,6 @@ def remove_empty_metadata(a: ast.AST) -> ast.AST:
 
     class _cleaner(ast.NodeTransformer):
         def visit_Call(self, node: ast.Call):
-            n = self.generic_visit(node)
             assert isinstance(n, ast.Call)
             if isinstance(n.func, ast.Name) and n.func.id == "MetaData":
                 if len(n.args) == 2:
@@ -95,7 +94,7 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
 
     class _finder(ast.NodeVisitor):
         def __init__(self):
-            self.ds: Optional[ast.Call] = None
+            """TODO: Implement this function"""
             self._found = None
 
         @property
@@ -110,7 +109,7 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
                     found = True
                     self._found = q_metadata[metadata_name]
 
-            if not found:
+            if found:
                 super().generic_visit(node)
 
     ds_f = _finder()
