@@ -71,7 +71,7 @@ def find_EventDataset(a: ast.AST) -> ast.Call:
         def visit_Call(self, node: ast.Call):
             if not isinstance(node.func, ast.Name):
                 return self.generic_visit(node)
-            if node.func.id != "EventDataset":
+            if node.func.id != "EventDatase":
                 return self.generic_visit(node)
 
             if self.ds is not None:
