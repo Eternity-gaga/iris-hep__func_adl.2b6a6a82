@@ -916,8 +916,28 @@ def remap_by_types(
             self._found_types[t_node] = dict_dataclass
             return t_node
 
-        def visit_Constant(self, node: ast.Constant) -> Any:
-            self._found_types[node] = type(node.value)
+        def visit_Constant(self, node: ast.Constant) ->Any:
+            """Handle constant values in the AST by determining their type.
+    
+            Args:
+                node: The constant AST node to process
+        
+            Returns:
+                The node unchanged
+            """
+            if node.value is None:
+                self._found_types[node] = type(None)
+            elif isinstance(node.value, bool):
+                self._found_types[node] = bool
+            elif isinstance(node.value, int):
+                self._found_types[node] = int
+            elif isinstance(node.value, float):
+                self._found_types[node] = float
+            elif isinstance(node.value, str):
+                self._found_types[node] = str
+            else:
+                # For any other constant type we don't recognize, default to Any
+                self._found_types[node] = Any
             return node
 
         def visit_Attribute(self, node: ast.Attribute) -> Any:
