@@ -98,24 +98,33 @@ default_list_of_functions = [
 ]
 
 
-def change_extension_functions_to_calls(
-    a: ast.AST, function_names: List[str] = default_list_of_functions
-) -> ast.AST:
+def change_extension_functions_to_calls(a: ast.AST, function_names: List[
+    str]=default_list_of_functions) ->ast.AST:
     """Given a call tree for a query, find things that look like
     `seq.Select(x: f(x))` and change them to `Select(seq, x: f(x))`.
 
     Do this for the given list of functions.
     """
+    class ExtensionFunctionTransformer(ast.NodeTransformer):
+        def visit_Call(self, node: ast.Call):
+            # Check if this is a method call (func is an attribute)
+            if isinstance(node.func, ast.Attribute):
+                # Get the method name
+                method_name = node.func.attr
+                if method_name in function_names:
+                    # Get the object the method is being called on
+                    obj = node.func.value
+                    # Create new args list with obj as first argument
+                    new_args = [obj] + node.args
+                    # Create new function name node
+                    new_func = ast.Name(id=method_name, ctx=ast.Load())
+                    # Return new Call node
+                    return ast.Call(
+                        func=new_func,
+                        args=new_args,
+                        keywords=node.keywords
+                    )
+            return self.generic_visit(node)
 
-    class transform_calls(ast.NodeTransformer):
-        def visit_Call(self, call_node: ast.Call) -> Optional[ast.AST]:
-            node = self.generic_visit(call_node)
-            if node is None or not isinstance(node, ast.Call):
-                return node
-            if not isinstance(node.func, ast.Attribute):
-                return node
-            if node.func.attr not in function_names:
-                return node
-            return function_call(node.func.attr, [node.func.value] + node.args)
-
-    return transform_calls().visit(a)
+    transformer = ExtensionFunctionTransformer()
+    return transformer.visit(a)
