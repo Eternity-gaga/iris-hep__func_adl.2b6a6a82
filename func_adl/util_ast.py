@@ -369,8 +369,21 @@ def _get_sourcelines(f: Callable) -> Tuple[List[str], int]:
     Returns:
         List[str]: The source lines
     """
-    lines, start_line = inspect.findsource(f)
-    return lines, start_line
+    try:
+        if f.__name__ == '<lambda>':
+            # Handle lambda functions
+            source = inspect.getsource(f)
+            lines = source.splitlines()
+            # Find the line number where the lambda is defined
+            _, start_line = inspect.getsourcelines(f.__code__)
+            return lines, start_line
+        else:
+            # Handle regular functions
+            lines, start_line = inspect.getsourcelines(f)
+            return lines, start_line
+    except (TypeError, IOError):
+        # Handle cases where source cannot be retrieved
+        raise ValueError(f"Could not retrieve source for function {f}")
 
 
 class _line_string_reader:
