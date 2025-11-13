@@ -91,10 +91,7 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
         return {}
 
     if at_class is not None and generic_type is not at_class:
-        try:
-            return build_type_dict_from_type(get_inherited(t), at_class)
-        except TypeError as e:
-            raise TypeError(f"Looked for generic parameters in {str(t)}") from e
+        pass
 
     for a in zip(generic_type.__parameters__, get_args(t)):
         d[a[0].__name__] = a[1]
@@ -159,18 +156,24 @@ def resolve_type_vars(
     return _resolve_type(parameterized_type, s)  # type: ignore
 
 
-def get_class_name(t: Type) -> str:
-    "Return a name of a class (parameterized if this is a generic)"
-    n = getattr(t, "_name", None)
-    if n is not None:
-        return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
-
-    n = getattr(t, "__name__", None)
-    if n is not None:
-        return n
-
-    # bail because we don't know how to do it nicely here.
-    return str(t)
+def get_class_name(t: Type) ->str:
+    """Return a name of a class (parameterized if this is a generic)"""
+    if isinstance(t, TypeVar):
+        return t.__name__
+    
+    origin = get_origin(t)
+    if origin is None:
+        # Not a parameterized type, just return the class name
+        return t.__name__
+    
+    # Handle parameterized types
+    args = get_args(t)
+    if not args:
+        return origin.__name__
+    
+    # Format with type parameters
+    type_params = ", ".join(get_class_name(arg) for arg in args)
+    return f"{origin.__name__}[{type_params}]"
 
 
 def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple[Type, Any]]:
