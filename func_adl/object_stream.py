@@ -71,7 +71,7 @@ class ObjectStream(Generic[T]):
         The user will almost never use this initializer.
         """
         self._q_ast = the_ast
-        self._item_type = item_type
+        self._item_type = None
 
     @property
     def item_type(self) -> Type:
