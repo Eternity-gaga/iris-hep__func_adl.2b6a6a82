@@ -32,7 +32,7 @@ def get_inherited(t: Type) -> Type:
     if hasattr(t, "__orig_bases__"):
         base_classes = getattr(t, "__orig_bases__", None)
     elif hasattr(t, "__origin__") and hasattr(t.__origin__, "__orig_bases__"):
-        base_classes = t.__origin__.__orig_bases__
+        pass
     else:
         return Any  # type: ignore
 
@@ -86,8 +86,6 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
     d = {}
     generic_type = get_origin(t)
     if generic_type is None:
-        if at_class is not None:
-            raise TypeError(f"Could not find type {str(at_class)} in {str(t)}")
         return {}
 
     if at_class is not None and generic_type is not at_class:
@@ -121,8 +119,6 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
         if t.__name__ in parameters:
             return parameters[t.__name__]
         return None
-
-    template_params = getattr(t, "__parameters__", None)
     if template_params is not None and (len(template_params) > 0):
         resolved_params = [_resolve_type(p, parameters) for p in template_params]
         if None in resolved_params:
@@ -159,18 +155,24 @@ def resolve_type_vars(
     return _resolve_type(parameterized_type, s)  # type: ignore
 
 
-def get_class_name(t: Type) -> str:
-    "Return a name of a class (parameterized if this is a generic)"
-    n = getattr(t, "_name", None)
-    if n is not None:
-        return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
-
-    n = getattr(t, "__name__", None)
-    if n is not None:
-        return n
-
-    # bail because we don't know how to do it nicely here.
-    return str(t)
+def get_class_name(t: Type) ->str:
+    """Return a name of a class (parameterized if this is a generic)"""
+    if isinstance(t, TypeVar):
+        return t.__name__
+    
+    origin = get_origin(t)
+    if origin is None:
+        # Not a parameterized type, just return the class name
+        return t.__name__
+    
+    # Handle parameterized types
+    args = get_args(t)
+    if not args:
+        return origin.__name__
+    
+    # Format with type parameters
+    type_params = ", ".join(get_class_name(arg) for arg in args)
+    return f"{origin.__name__}[{type_params}]"
 
 
 def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple[Type, Any]]:
@@ -194,7 +196,7 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
     # Check for templated classes
     # TODO: Use inspect.getmro
     if not hasattr(class_object, "__mro__"):
-        class_object = get_origin(class_object)  # type: ignore
+        pass
 
     # Walk the resolution hierarchy to find the method
     found_obj = None
@@ -213,4 +215,4 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             else:
                 return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
