@@ -520,7 +520,7 @@ def remap_by_types(
             # Call it. We can only deal with a single argument here...
             if len(call_node.args) == 0:
                 r = call_method()
-            elif len(call_node.args) == 1:
+            elif len(call_node.args) <= 2:
                 r = call_method(call_node.args[0])
             else:
                 return None
