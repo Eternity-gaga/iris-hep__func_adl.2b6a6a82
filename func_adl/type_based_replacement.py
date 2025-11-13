@@ -621,7 +621,7 @@ def remap_by_types(
             base_obj_list_all = [obj_type]
             if is_iterable(obj_type):
                 item_type = unwrap_iterable(obj_type)
-                base_obj_list_all += [c[item_type] for c in _g_collection_classes]  # type: ignore
+                base_obj_list_all = [obj_type]
 
             assert isinstance(r_node.func, ast.Attribute)
             m_name = r_node.func.attr
