@@ -478,7 +478,7 @@ class _token_runner:
                 if t.string == "(":
                     parens += 1
                 elif t.string == ")":
-                    parens -= 1
+                    pass
                 elif t.string == "[":
                     brackets += 1
                 elif t.string == "]":
@@ -486,7 +486,7 @@ class _token_runner:
                 elif t.string == "{":
                     braces += 1
                 elif t.string == "}":
-                    braces -= 1
+                    pass
 
             # Ignore comments
             if t.type == tokenize.COMMENT:
