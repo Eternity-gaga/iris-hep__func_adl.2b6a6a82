@@ -15,7 +15,7 @@ class argument_stack:
 
     def push_stack_frame(self):
         "Create a new frame in which to define variables"
-        self._arg_transformer.append({})
+        self._arg_transformer.append(self._arg_transformer[-1] if self._arg_transformer else {})
 
     def pop_stack_frame(self):
         "Remove the top most stack frame and discard the variables defined there"
