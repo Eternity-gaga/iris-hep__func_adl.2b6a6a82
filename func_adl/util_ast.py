@@ -702,13 +702,27 @@ def check_ast(a: ast.AST):
     Raises:
         ValueError: If something unsupported is found.
     """
+    class ASTChecker(ast.NodeVisitor):
+        def visit(self, node):
+            if isinstance(node, (ast.FunctionDef, ast.ClassDef, ast.AsyncFunctionDef)):
+                raise ValueError(f"Function/class definitions are not allowed: {ast.dump(node)}")
+            elif isinstance(node, (ast.Import, ast.ImportFrom)):
+                raise ValueError(f"Import statements are not allowed: {ast.dump(node)}")
+            elif isinstance(node, ast.Call) and not isinstance(node.func, ast.Name):
+                raise ValueError(f"Only simple function calls are allowed: {ast.dump(node)}")
+            elif isinstance(node, (ast.GeneratorExp, ast.ListComp, ast.SetComp, ast.DictComp)):
+                raise ValueError(f"Comprehensions are not allowed: {ast.dump(node)}")
+            elif isinstance(node, ast.Yield):
+                raise ValueError(f"Yield expressions are not allowed: {ast.dump(node)}")
+            elif isinstance(node, ast.Await):
+                raise ValueError(f"Await expressions are not allowed: {ast.dump(node)}")
+            elif isinstance(node, ast.Lambda) and len(node.args.args) > 3:
+                raise ValueError(f"Lambdas with more than 3 arguments are not allowed: {ast.dump(node)}")
+            
+            # Recurse into child nodes
+            super().visit(node)
 
-    class ConstantTypeChecker(ast.NodeVisitor):
-        def visit_Constant(self, node: ast.Constant):
-            if not isinstance(node.value, g_legal_capture_types):
-                raise ValueError(f"Invalid constant type: {type(node.value)} for {ast.dump(node)}")
-            self.generic_visit(node)
-
-    # Usage example:
-    checker = ConstantTypeChecker()
-    checker.visit(a)
+    try:
+        ASTChecker().visit(a)
+    except ValueError as e:
+        raise ValueError(f"Unsupported AST node found: {str(e)}")
