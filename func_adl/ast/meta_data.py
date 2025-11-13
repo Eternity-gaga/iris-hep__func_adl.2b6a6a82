@@ -69,15 +69,14 @@ def remove_empty_metadata(a: ast.AST) -> ast.AST:
     """
 
     class _cleaner(ast.NodeTransformer):
+
         def visit_Call(self, node: ast.Call):
-            n = self.generic_visit(node)
-            assert isinstance(n, ast.Call)
-            if isinstance(n.func, ast.Name) and n.func.id == "MetaData":
-                if len(n.args) == 2:
-                    d = ast.literal_eval(n.args[1])
-                    if isinstance(d, dict) and len(d) == 0:
-                        return n.args[0]
-            return n
+            """TODO: Implement this function"""
+            if isinstance(node.func, ast.Name) and node.func.id == "MetaData":
+                metadata_dict = ast.literal_eval(node.args[1])
+                if not metadata_dict:  # Check if metadata is empty
+                    return self.visit(node.args[0])  # Return the wrapped expression
+            return super().visit_Call(node)
 
     return _cleaner().visit(a)
 
@@ -103,15 +102,16 @@ def lookup_query_metadata(q: ObjectStream, metadata_name: str) -> Optional[Any]:
             return self._found
 
         def generic_visit(self, node: ast.AST):
-            q_metadata = getattr(node, "_q_metadata", None)
-            found = False
-            if q_metadata is not None:
-                if metadata_name in q_metadata:
-                    found = True
-                    self._found = q_metadata[metadata_name]
-
-            if not found:
-                super().generic_visit(node)
+            """TODO: Implement this function"""
+            super().generic_visit(node)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "MetaData":
+                if len(node.args) >= 2:
+                    try:
+                        metadata_dict = ast.literal_eval(node.args[1])
+                        if isinstance(metadata_dict, dict) and hasattr(self, 'metadata_name') and self.metadata_name in metadata_dict:
+                            self._found = metadata_dict[self.metadata_name]
+                    except (ValueError, SyntaxError):
+                        pass
 
     ds_f = _finder()
     ds_f.visit(q.query_ast)
