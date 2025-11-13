@@ -12,9 +12,18 @@ def is_iterable(t: Type) -> bool:
     return t is not Any
 
 
-def _is_iterable_direct(t: Type) -> bool:
-    "Is this type iterable?"
-    return getattr(t, "_name", None) == "Iterable" or getattr(t, "__name__", None) == "Iterable"
+def _is_iterable_direct(t: Type) ->bool:
+    """Is this type iterable?"""
+    origin = get_origin(t) or t
+    if origin in (list, tuple, dict, set, frozenset):
+        return True
+    if hasattr(typing, '_GenericAlias'):
+        if isinstance(origin, typing._GenericAlias):
+            return origin.__origin__ in (list, tuple, dict, set, frozenset)
+    try:
+        return origin.__name__ in ('List', 'Tuple', 'Dict', 'Set', 'FrozenSet', 'Sequence', 'Iterable')
+    except AttributeError:
+        return False
 
 
 def get_inherited(t: Type) -> Type:
