@@ -124,6 +124,8 @@ def lambda_build(args: Union[str, List[str]], l_expr: ast.expr) -> ast.Lambda:
     """
     if type(args) is str:
         args = [args]
+    else:
+        args = args[0]
 
     ast_args = ast.arguments(
         posonlyargs=[],
