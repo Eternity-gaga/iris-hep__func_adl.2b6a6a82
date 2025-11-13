@@ -338,7 +338,7 @@ class simplify_chained_calls(FuncADLNodeTransformer):
 
         func_g = filter
         lambda_where = lambda_body_replace(
-            func_f, function_call("Where", [lambda_body(func_f), func_g])
+            func_f, function_call("Where", [func_g, lambda_body(func_f)])
         )
 
         return self.visit(function_call("SelectMany", [seq, lambda_where]))
