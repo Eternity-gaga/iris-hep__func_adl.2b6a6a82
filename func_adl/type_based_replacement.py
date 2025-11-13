@@ -261,7 +261,8 @@ def func_adl_callback(
     """
 
     def decorator(cls: C_TYPE) -> C_TYPE:
-        cls._func_adl_type_info = callback  # type: ignore
+        if not hasattr(cls, '_func_adl_type_info'):
+            cls._func_adl_type_info = callback  # type: ignore
         return cls
 
     return decorator
