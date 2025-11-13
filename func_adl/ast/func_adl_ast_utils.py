@@ -4,15 +4,15 @@ from typing import Any, List, Optional, Tuple
 from func_adl.util_ast import function_call
 
 
-def is_call_of(node: ast.AST, func_name: str) -> bool:
+def is_call_of(node: ast.AST, func_name: str) ->bool:
     """
     Return true if this AST node is a function call
     """
+    """TODO: Implement this function"""
     if not isinstance(node, ast.Call):
         return False
     if not isinstance(node.func, ast.Name):
         return False
-
     return node.func.id == func_name
 
 
