@@ -32,9 +32,9 @@ def get_inherited(t: Type) -> Type:
     if hasattr(t, "__orig_bases__"):
         base_classes = getattr(t, "__orig_bases__", None)
     elif hasattr(t, "__origin__") and hasattr(t.__origin__, "__orig_bases__"):
-        base_classes = t.__origin__.__orig_bases__
-    else:
         return Any  # type: ignore
+    else:
+        base_classes = t.__origin__.__orig_bases__
 
     r = base_classes[0]  # type: ignore
 
@@ -64,15 +64,13 @@ def unwrap_iterable(t: Type) -> Type:
     while (t is not Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
 
-    if t == Any:
-        return Any  # type: ignore
-
     a = get_args(t)
     assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
     return a[0]
 
 
-def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[str, TypeVar]:
+def build_type_dict_from_type(t: Type, at_class: Optional[Type]=None) ->Dict[
+    str, TypeVar]:
     """Build a dictionary of type variables from a type
 
     Args:
@@ -83,22 +81,46 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
     Returns:
         Dict[str, Type]: The dictionary of type variables
     """
-    d = {}
-    generic_type = get_origin(t)
-    if generic_type is None:
-        if at_class is not None:
-            raise TypeError(f"Could not find type {str(at_class)} in {str(t)}")
-        return {}
-
-    if at_class is not None and generic_type is not at_class:
-        try:
-            return build_type_dict_from_type(get_inherited(t), at_class)
-        except TypeError as e:
-            raise TypeError(f"Looked for generic parameters in {str(t)}") from e
-
-    for a in zip(generic_type.__parameters__, get_args(t)):
-        d[a[0].__name__] = a[1]
-    return d
+    result = {}
+    
+    # Handle direct TypeVar case
+    if isinstance(t, TypeVar):
+        return {t.__name__: t}
+    
+    # Get the origin type (unparameterized version)
+    origin = get_origin(t)
+    if origin is None:
+        return result
+    
+    # Get type arguments
+    args = get_args(t)
+    if not args:
+        return result
+    
+    # Get parameters from origin type
+    parameters = getattr(origin, "__parameters__", None)
+    if parameters is None:
+        return result
+    
+    # Build mapping between parameter names and their values
+    for param, arg in zip(parameters, args):
+        if isinstance(arg, TypeVar):
+            result[param.__name__] = arg
+        else:
+            # Recursively get type vars from nested types
+            nested = build_type_dict_from_type(arg, at_class)
+            result.update(nested)
+    
+    # Handle inheritance if at_class is specified
+    if at_class is not None and origin != at_class:
+        # Get the base class type
+        base_type = get_inherited(t)
+        if base_type is not Any:
+            # Recursively get type vars from base type
+            base_dict = build_type_dict_from_type(base_type, at_class)
+            result.update(base_dict)
+    
+    return result
 
 
 def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
