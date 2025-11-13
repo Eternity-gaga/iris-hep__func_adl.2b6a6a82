@@ -122,8 +122,6 @@ def lambda_build(args: Union[str, List[str]], l_expr: ast.expr) -> ast.Lambda:
     Returns:
         The `Lambda` AST node.
     """
-    if type(args) is str:
-        args = [args]
 
     ast_args = ast.arguments(
         posonlyargs=[],
