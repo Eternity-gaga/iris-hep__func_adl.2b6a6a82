@@ -46,12 +46,14 @@ class stack_frame:
     """
 
     def __init__(self, arg_stack):
-        self._arg_stack = arg_stack
+        """Initialize the stack frame with an argument stack"""
+        self.arg_stack = arg_stack
 
     def __enter__(self):
-        self._arg_stack.push_stack_frame()
-        return None
+        """Push a new frame onto the stack when entering the context"""
+        self.arg_stack.push_stack_frame()
+        return self
 
     def __exit__(self, type, value, traceback):
-        self._arg_stack.pop_stack_frame()
-        return None
+        """Pop the frame from the stack when exiting the context"""
+        self.arg_stack.pop_stack_frame()
