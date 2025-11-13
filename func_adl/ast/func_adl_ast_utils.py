@@ -108,14 +108,34 @@ def change_extension_functions_to_calls(
     """
 
     class transform_calls(ast.NodeTransformer):
-        def visit_Call(self, call_node: ast.Call) -> Optional[ast.AST]:
-            node = self.generic_visit(call_node)
-            if node is None or not isinstance(node, ast.Call):
-                return node
-            if not isinstance(node.func, ast.Attribute):
-                return node
-            if node.func.attr not in function_names:
-                return node
-            return function_call(node.func.attr, [node.func.value] + node.args)
+
+        def visit_Call(self, call_node: ast.Call) ->Optional[ast.AST]:
+            """TODO: Implement this function"""
+            # Check if this is a method call (e.g., seq.Select(...))
+            if not isinstance(call_node.func, ast.Attribute):
+                return self.generic_visit(call_node)
+            
+            # Get the method name (e.g., "Select")
+            method_name = call_node.func.attr
+        
+            # Check if this is one of our target functions
+            if method_name not in default_list_of_functions:
+                return self.generic_visit(call_node)
+            
+            # Get the object the method is being called on (e.g., "seq")
+            obj = call_node.func.value
+        
+            # Create a new function call node with:
+            # - function name as the method name
+            # - first argument is the original object
+            # - remaining arguments are from the original call
+            new_call = function_call(
+                method_name,
+                [obj] + call_node.args,
+                keywords=call_node.keywords
+            )
+        
+            # Make sure to visit any child nodes in the new call
+            return self.generic_visit(new_call)
 
     return transform_calls().visit(a)
