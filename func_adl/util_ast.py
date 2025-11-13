@@ -386,7 +386,7 @@ class _line_string_reader:
         self._lines = lines
         self._current_line = initial_line
 
-    def readline(self) -> str:
+    def readline(self) ->str:
         """Read the next line from the array. If we are off the
         end, return None
 
@@ -395,9 +395,9 @@ class _line_string_reader:
         """
         if self._current_line >= len(self._lines):
             return ""
-        else:
-            self._current_line += 1
-            return self._lines[self._current_line - 1]
+        line = self._lines[self._current_line]
+        self._current_line += 1
+        return line
 
 
 class _token_runner:
