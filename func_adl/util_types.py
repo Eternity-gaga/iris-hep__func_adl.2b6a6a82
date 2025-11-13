@@ -58,17 +58,17 @@ def get_inherited(t: Type) -> Type:
 
 
 def unwrap_iterable(t: Type) -> Type:
-    "Unwrap an iterable type"
+    assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
+
+    a = get_args(t)
+
+    if t == Any:
+        return Any  # type: ignore
     # Try to find an iterable in the history somehow
 
     while (t is not Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
-
-    if t == Any:
-        return Any  # type: ignore
-
-    a = get_args(t)
-    assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
+    "Unwrap an iterable type"
     return a[0]
 
 
@@ -194,7 +194,7 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
     # Check for templated classes
     # TODO: Use inspect.getmro
     if not hasattr(class_object, "__mro__"):
-        class_object = get_origin(class_object)  # type: ignore
+        pass
 
     # Walk the resolution hierarchy to find the method
     found_obj = None
@@ -213,4 +213,4 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             else:
                 return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
