@@ -23,7 +23,7 @@ class _extract_metadata(FuncADLNodeTransformer):
         Returns:
             List[Dict[str, str]]: List of all metadata found.
         """
-        return self._metadata
+        return list(reversed(self._metadata))
 
     def visit_Call(self, node: ast.Call):
         """Detect a MetaData call, and remove it, storing the

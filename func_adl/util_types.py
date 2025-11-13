@@ -155,8 +155,8 @@ def resolve_type_vars(
     try:
         s = build_type_dict_from_type(context_type, at_class)
     except TypeError:
-        s = {}
-    return _resolve_type(parameterized_type, s)  # type: ignore
+        return None
+    return _resolve_type(parameterized_type, s)
 
 
 def get_class_name(t: Type) -> str:
