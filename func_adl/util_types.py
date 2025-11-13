@@ -36,6 +36,9 @@ def get_inherited(t: Type) -> Type:
     else:
         return Any  # type: ignore
 
+    if not base_classes:
+        return Any  # type: ignore
+
     r = base_classes[0]  # type: ignore
 
     g_args = get_args(t)
@@ -45,13 +48,9 @@ def get_inherited(t: Type) -> Type:
         r_base = get_origin(r)
         assert r_base is not None, "Internal error"
 
-        # Get us back to typing if this is a common interface.
-        # This is not needed in python 3.11 and forward, where
-        # collections.abc.X can are all be parameterized.
         if r_base.__name__ in typing.__dict__:
             r_base = typing.__dict__[r_base.__name__]
 
-        # Re-parameterize the type with the information e have from this parameterization.
         r = r_base[tuple(_resolve_type(t_arg, mapping) for t_arg in get_args(r))]
 
     return r
@@ -59,13 +58,12 @@ def get_inherited(t: Type) -> Type:
 
 def unwrap_iterable(t: Type) -> Type:
     "Unwrap an iterable type"
-    # Try to find an iterable in the history somehow
 
     while (t is not Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
 
     if t == Any:
-        return Any  # type: ignore
+        return t  # type: ignore
 
     a = get_args(t)
     assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
@@ -199,18 +197,5 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
     # Walk the resolution hierarchy to find the method
     found_obj = None
     found_method = None
-    for c in inspect.getmro(class_object):
-        m = getattr(c, method_name, None)
-        if found_method is None and m is None:
-            # We can't find the method!
-            return None
-        if found_method is None:
-            found_obj = c
-            found_method = m
-        else:
-            if found_method == m:
-                found_obj = c
-            else:
-                return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
