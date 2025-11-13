@@ -469,8 +469,9 @@ def remap_by_types(
             self._found_types: Dict[Union[str, object], Union[type, object]] = {var_name: var_type}
 
         @property
-        def stream(self) -> ObjectStream[S]:
-            return self._stream  # type: ignore
+        def stream(self) ->ObjectStream[S]:
+            """TODO: Implement this function"""
+            return self._stream
 
         def lookup_type(self, name: Union[str, object]) -> Type:
             "Return the type for a node, Any if we do not know about it"
