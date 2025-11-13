@@ -50,7 +50,7 @@ class EventDataset(ObjectStream[T], ABC):
 
 
 def find_EventDataset(a: ast.AST) -> ast.Call:
-    r"""
+    """
     Given an input query ast, find the EventDataset `ast` and return it.
 
     Args:
@@ -63,26 +63,21 @@ def find_EventDataset(a: ast.AST) -> ast.Call:
         If there is more than one `EventDataset` found in the query or if there
         is no `EventDataset` at the root of the query, then an exception is thrown.
     """
-
-    class ds_finder(ast.NodeVisitor):
+    class EventDatasetFinder(ast.NodeVisitor):
         def __init__(self):
-            self.ds: Optional[ast.Call] = None
-
-        def visit_Call(self, node: ast.Call):
-            if not isinstance(node.func, ast.Name):
-                return self.generic_visit(node)
-            if node.func.id != "EventDataset":
-                return self.generic_visit(node)
-
-            if self.ds is not None:
-                raise Exception("AST Query has more than one EventDataset in it!")
-            self.ds = node
-            return node
-
-    ds_f = ds_finder()
-    ds_f.visit(a)
-
-    if ds_f.ds is None:
-        raise Exception(f"AST Query has no root EventDataset: {ast.dump(a)}")
-
-    return ds_f.ds
+            self.event_datasets = []
+            
+        def visit_Call(self, node):
+            if isinstance(node.func, ast.Name) and node.func.id == "EventDataset":
+                self.event_datasets.append(node)
+            self.generic_visit(node)
+    
+    finder = EventDatasetFinder()
+    finder.visit(a)
+    
+    if len(finder.event_datasets) == 0:
+        raise ValueError("No EventDataset found in the query AST")
+    if len(finder.event_datasets) > 1:
+        raise ValueError("Multiple EventDatasets found in the query AST")
+        
+    return finder.event_datasets[0]
