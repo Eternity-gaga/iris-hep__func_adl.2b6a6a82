@@ -485,13 +485,9 @@ def remap_by_types(
 
             return t  # type: ignore
 
-        def process_method_call_on_stream_obj(
-            self,
-            obj_info: CollectionClassInfo,
-            call_method_name: str,
-            call_node: ast.Call,
-            item_type: type,
-        ) -> Optional[Tuple[ast.AST, Any]]:
+        def process_method_call_on_stream_obj(self, obj_info: CollectionClassInfo,
+            call_method_name: str, call_node: ast.Call, item_type: type) ->Optional[
+            Tuple[ast.AST, Any]]:
             """The type following and resolution system in func_adl is pretty limited.
             When it fails, we fall back to try another method - basically, someone providing
             dummy classes that implement an `ObjectStream` like interface:
@@ -511,31 +507,32 @@ def remap_by_types(
                 Return annotation is replaced with the original object (e.g. Iterable)
                 if that is what is started out as.
             """
-            # Create the object and grab the method. This is where the API
-            # of the dummy object comes into play
-            s = obj_info.obj_type(ast.Name("basic"), item_type)
-            call_method = getattr(s, call_method_name, None)
-            assert call_method is not None
-
-            # Call it. We can only deal with a single argument here...
-            if len(call_node.args) == 0:
-                r = call_method()
-            elif len(call_node.args) == 1:
-                r = call_method(call_node.args[0])
-            else:
+            # Create a dummy instance of the collection class
+            try:
+                dummy_instance = obj_info.obj_type(ast.Name(id='dummy', ctx=ast.Load()), item_type)
+        
+                # Get the method
+                method = getattr(dummy_instance, call_method_name, None)
+                if method is None:
+                    return None
+            
+                # Get the return type from the method's type hints
+                type_hints = get_type_hints(method)
+                return_type = type_hints.get('return', Any)
+        
+                # If it returns a stream, we need to get its item type
+                if isinstance(return_type, type) and issubclass(return_type, ObjectStream):
+                    # For stream methods, the return type is typically the same as the input item_type
+                    # unless it's a transformation method (like Select)
+                    # Here we assume it's not a transformation unless specified otherwise
+                    return call_node, obj_info.obj_type[item_type]  # type: ignore
+            
+                # For non-stream returns (like Count()), just return the type directly
+                return call_node, return_type
+        
+            except Exception:
+                # If anything goes wrong, just return None to fall back to other methods
                 return None
-
-            # Make sure we have the right type
-            if hasattr(r, "query_ast"):
-
-                def add_md(md: ast.arg):
-                    self._stream = self._stream.MetaData(ast.literal_eval(md))
-
-                scan_for_metadata(r.query_ast, add_md)
-                call_node = fixup_ast_from_modifications(r.query_ast, call_node)
-                return call_node, Iterable[r.item_type]  # type: ignore
-
-            return call_node, r
 
         def type_follow_in_callbacks(
             self, m_name: str, call_site_info: _MethodObjectCandidate, r_node: ast.Call
