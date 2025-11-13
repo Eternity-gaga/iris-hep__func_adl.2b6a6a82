@@ -219,16 +219,47 @@ class ObjectStreamInternalMethods(ObjectStream[StreamItem]):
     """
 
     def __init__(self, a: ast.AST, item_type: Union[Type, object]):
-        super().__init__(a, item_type)  # type: ignore
+        """Initialize the ObjectStream with an AST and item type.
+        
+        Args:
+            a: The AST representing the query
+            item_type: The type of items in the stream
+        """
+        self._ast = a
+        self._item_type = item_type
 
     @property
     def item_type(self) -> Type:
+        """Get the type of items in the stream.
+        
+        Returns:
+            The type of items in the stream
+        """
         return self._item_type
 
     def First(self) -> StreamItem:
-        return self.item_type  # type: ignore
+        """Get the first item from the stream.
+        
+        Returns:
+            The first item from the stream (type matches stream item type)
+        """
+        return ast.Call(
+            func=ast.Attribute(value=self._ast, attr='First'),
+            args=[],
+            keywords=[]
+        )
 
-    def Count(self) -> int: ...  # noqa
+    def Count(self) -> int:
+        """Count the number of items in the stream.
+        
+        Returns:
+            The count of items as an integer
+        """
+        return ast.Call(
+            func=ast.Attribute(value=self._ast, attr='Count'),
+            args=[],
+            keywords=[]
+        )
 
     # TODO: Add all other items that belong here
 
