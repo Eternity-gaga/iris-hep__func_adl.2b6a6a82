@@ -16,7 +16,7 @@ class _extract_metadata(FuncADLNodeTransformer):
         self._metadata = []
 
     @property
-    def metadata(self) -> List[Dict[str, str]]:
+    def metadata(self) ->List[Dict[str, str]]:
         """Returns the metadata found while scanning expressions
         in the order it was encountered.
 
@@ -36,7 +36,7 @@ class _extract_metadata(FuncADLNodeTransformer):
             ast.AST: The ast without the call node (if need be).
         """
         if isinstance(node.func, ast.Name) and node.func.id == "MetaData":
-            self._metadata.append(ast.literal_eval(node.args[1]))
+            self._metadata.append(ast.literal_eval(node.args[0]))
             return self.visit(node.args[0])
         return super().visit_Call(node)
 
