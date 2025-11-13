@@ -678,15 +678,20 @@ def scan_for_metadata(a: ast.AST, callback: Callable[[ast.arg], None]):
     """Scan an ast for any MetaData function calls, and pass the metadata argument
     to the call back.
     """
-
-    class metadata_finder(ast.NodeVisitor):
+    class MetadataVisitor(ast.NodeVisitor):
         def visit_Call(self, node: ast.Call):
+            # Check if this is a call to MetaData
+            if (isinstance(node.func, ast.Name) 
+                    and node.func.id == "MetaData" 
+                    and len(node.args) > 0):
+                # The first argument is the metadata we want
+                arg = node.args[0]
+                if isinstance(arg, ast.arg):
+                    callback(arg)
             self.generic_visit(node)
 
-            if isinstance(node.func, ast.Name) and node.func.id == "MetaData":
-                callback(node.args[1])  # type: ignore
-
-    metadata_finder().visit(a)
+    visitor = MetadataVisitor()
+    visitor.visit(a)
 
 
 g_legal_capture_types = (str, int, float, bool, complex, str, bytes, ModuleType)
