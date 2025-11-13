@@ -373,33 +373,38 @@ def fixup_ast_from_modifications(transformed_ast: ast.AST, original_ast: ast.Cal
     "Update the ast, if needed, with modifications"
 
     class arg_fixer(ast.NodeVisitor):
+
         def __init__(self, old_copy):
-            self._old_copy = old_copy
-            self._new_copy = None
+            """Store the original AST call that needs to be fixed up"""
+            self._old_ast = old_copy
+            self._new_ast = None
 
         @property
         def redone_ast(self) -> ast.Call:
-            if self._new_copy is not None:
-                return self._new_copy
-            assert self._old_copy is not None
-            return self._old_copy
+            """Return the final fixed AST"""
+            return self._new_ast
 
         def _update_copy(self):
-            if self._new_copy is None:
-                self._new_copy = copy.copy(self._old_copy)
-                self._old_copy = None
+            """Update the current AST with modifications from the original"""
+            if hasattr(self._old_ast, '_old_ast'):
+                self._old_ast = self._old_ast._old_ast
 
         def visit_Call(self, node: ast.Call):
+            """
+            Visit call nodes to apply modifications while preserving structure.
+            If we find a node that has been modified (marked with _old_ast),
+            we update it with the original call's structure.
+            """
+            if hasattr(node, '_old_ast'):
+                # This node was modified - update it with original structure
+                self._update_copy()
+                new_node = copy.copy(node)
+                new_node._old_ast = self._old_ast
+                self._new_ast = new_node
+            else:
+                # No modifications needed, just use the node as-is
+                self._new_ast = node
             self.generic_visit(node)
-            orig_ast = getattr(node, "_old_ast", None)
-            if orig_ast is None:
-                return node
-
-            self._update_copy()
-            n_old_args = len(orig_ast.args)
-            for a in node.args[n_old_args:]:
-                orig_ast.args.append(a)
-            orig_ast.func = node.func
 
     fixer = arg_fixer(original_ast)
     fixer.visit(transformed_ast)
