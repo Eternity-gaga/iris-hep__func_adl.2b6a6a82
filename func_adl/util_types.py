@@ -17,7 +17,7 @@ def _is_iterable_direct(t: Type) -> bool:
     return getattr(t, "_name", None) == "Iterable" or getattr(t, "__name__", None) == "Iterable"
 
 
-def get_inherited(t: Type) -> Type:
+def get_inherited(t: Type) ->Type:
     """Returns the inherited type of `t`
 
     Notes:
@@ -29,32 +29,11 @@ def get_inherited(t: Type) -> Type:
     Returns:
         Type: The type for an inherited class, or `Any` if none can be found
     """
-    if hasattr(t, "__orig_bases__"):
-        base_classes = getattr(t, "__orig_bases__", None)
-    elif hasattr(t, "__origin__") and hasattr(t.__origin__, "__orig_bases__"):
-        base_classes = t.__origin__.__orig_bases__
-    else:
-        return Any  # type: ignore
-
-    r = base_classes[0]  # type: ignore
-
-    g_args = get_args(t)
-    if len(g_args) > 0:
-        mapping = {a.__name__: v for a, v in zip(r.__parameters__, g_args)}
-
-        r_base = get_origin(r)
-        assert r_base is not None, "Internal error"
-
-        # Get us back to typing if this is a common interface.
-        # This is not needed in python 3.11 and forward, where
-        # collections.abc.X can are all be parameterized.
-        if r_base.__name__ in typing.__dict__:
-            r_base = typing.__dict__[r_base.__name__]
-
-        # Re-parameterize the type with the information e have from this parameterization.
-        r = r_base[tuple(_resolve_type(t_arg, mapping) for t_arg in get_args(r))]
-
-    return r
+    origin = get_origin(t) or t
+    bases = getattr(origin, '__bases__', ())
+    if not bases or bases == (object,):
+        return Any
+    return bases[0]
 
 
 def unwrap_iterable(t: Type) -> Type:
@@ -166,8 +145,6 @@ def get_class_name(t: Type) -> str:
         return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
 
     n = getattr(t, "__name__", None)
-    if n is not None:
-        return n
 
     # bail because we don't know how to do it nicely here.
     return str(t)
@@ -187,9 +164,6 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             Type: The class object where the method is defined
             Any: The method object
     """
-    # Safely handle crazy requests
-    if class_object is Any:
-        return None
 
     # Check for templated classes
     # TODO: Use inspect.getmro
@@ -213,4 +187,4 @@ def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple
             else:
                 return (found_obj, found_method)  # type: ignore
 
-    return (found_obj, found_method)  # type: ignore
+    return (found_obj, found_method)
