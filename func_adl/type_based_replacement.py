@@ -920,27 +920,43 @@ def remap_by_types(
             self._found_types[node] = type(node.value)
             return node
 
-        def visit_Attribute(self, node: ast.Attribute) -> Any:
+        def visit_Attribute(self, node: ast.Attribute) ->Any:
+            """Handle attribute access nodes in the AST and determine their types.
+    
+            Args:
+                node (ast.Attribute): The attribute access node to process
+        
+            Returns:
+                The transformed attribute access node with type information stored
+            """
+            # First visit the child nodes
             t_node = self.generic_visit(node)
             assert isinstance(t_node, ast.Attribute)
-            # If this is a dict reference, then figure out what the
-            # type is for that value of the dict.
-            if isinstance(t_node.value, ast.Dict):
-                key = t_node.attr
-                key_index = [
-                    e for e, k in enumerate(t_node.value.keys) if k.value == key  # type: ignore
-                ]
-                if len(key_index) == 0:
-                    if t_node.attr.lower() == "zip":
-                        return t_node
-                    raise ValueError(f"Key {key} not found in dict expression!!")
-                value = t_node.value.values[key_index[0]]
-                self._found_types[node] = self.lookup_type(value)
-            elif ((dc := self.lookup_type(t_node.value)) is not None) and is_dataclass(dc):
-                dc_types = get_type_hints(dc)
-                if node.attr not in dc_types:
-                    raise ValueError(f"Key {node.attr} not found in dataclass/dictionary {dc}")
-                self._found_types[node] = dc_types[node.attr]
+    
+            # Get the type of the object we're accessing the attribute on
+            value_type = self.lookup_type(t_node.value)
+    
+            # Try to determine the type of the attribute
+            attr_type = Any
+            if value_type is not None and value_type != Any:
+                # Look up the attribute on the type
+                attr = getattr(value_type, t_node.attr, None)
+                if attr is not None:
+                    # Get type hints if available
+                    type_hints = get_type_hints(value_type)
+                    if t_node.attr in type_hints:
+                        attr_type = type_hints[t_node.attr]
+                    elif isinstance(attr, property):
+                        # For properties, check their return type annotation
+                        if attr.fget is not None:
+                            fget_hints = get_type_hints(attr.fget)
+                            if 'return' in fget_hints:
+                                attr_type = fget_hints['return']
+    
+            # Store the type information
+            self._found_types[node] = attr_type
+            self._found_types[t_node] = attr_type
+    
             return t_node
 
     tt = type_transformer(o_stream)
