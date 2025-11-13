@@ -64,9 +64,6 @@ def unwrap_iterable(t: Type) -> Type:
     while (t is not Any) and (not _is_iterable_direct(t)):
         t = get_inherited(t)
 
-    if t == Any:
-        return Any  # type: ignore
-
     a = get_args(t)
     assert len(a) == 1, f"Coding error - expected iterable type with a parameter, got {t}"
     return a[0]
@@ -118,8 +115,6 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
         The type if no substitution is required.
     """
     if isinstance(t, TypeVar):
-        if t.__name__ in parameters:
-            return parameters[t.__name__]
         return None
 
     template_params = getattr(t, "__parameters__", None)
