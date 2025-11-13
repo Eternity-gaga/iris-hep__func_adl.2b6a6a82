@@ -537,9 +537,9 @@ def remap_by_types(
 
             return call_node, r
 
-        def type_follow_in_callbacks(
-            self, m_name: str, call_site_info: _MethodObjectCandidate, r_node: ast.Call
-        ) -> Optional[_MethodTypeReturnInfo]:
+        def type_follow_in_callbacks(self, m_name: str, call_site_info:
+            _MethodObjectCandidate, r_node: ast.Call) ->Optional[_MethodTypeReturnInfo
+            ]:
             """If this method has any callbacks, follow them to update the stream
             and ast.
 
@@ -551,31 +551,48 @@ def remap_by_types(
             Returns:
                 Optional[_MethodTypeReturnInfo]: If we can do type following, the results
             """
-            # Next, we need to figure out what the return type is. There are multiple
-            # ways, unfortunately, that we can get the return-type. We might be able to
-            # do simple type resolution, but we might also have to depend on call-backs to
-            # figure out what is going on (think of the Select call where the lambda return
-            # type tells us the type of return of Select)
-
-            # If this is a known collection class, we can use call-backs to follow it.
-            if get_origin(call_site_info.obj_type) in _g_collection_classes:
-                rtn_value = self.process_method_call_on_stream_obj(
-                    _g_collection_classes[get_origin(call_site_info.obj_type)],  # type: ignore
-                    m_name,
-                    r_node,
-                    get_args(call_site_info.obj_type)[0],
-                )
-                if rtn_value is not None:
-                    new_a, new_return_annotation = rtn_value
-                    assert isinstance(new_a, ast.Call)
-                    return _MethodTypeReturnInfo(
-                        node=new_a,
-                        return_type=new_return_annotation,
-                        full_type_resolution=True,
-                        obj_info=call_site_info,
-                    )
-
-            return None
+            # Check for callbacks on both the method and its class
+            method = call_site_info.method
+            obj_type = call_site_info.obj_type
+            method_class = call_site_info.method_class
+    
+            # Look for callbacks at both method and class level
+            callback = getattr(method, '_func_adl_type_info', None)
+            class_callback = getattr(method_class, '_func_adl_type_info', None)
+    
+            if callback is None and class_callback is None:
+                return None
+        
+            # Make copies to work with
+            current_stream = self.stream
+            current_node = r_node
+    
+            # Process class callback first if it exists
+            if class_callback is not None:
+                current_stream, current_node = class_callback(current_stream, current_node)
+        
+            # Then process method callback if it exists
+            if callback is not None:
+                current_stream, current_node = callback(current_stream, current_node)
+        
+            # Update our stream reference
+            self._stream = current_stream
+    
+            # Get the return type from the method's type hints
+            t_info = get_type_hints(method)
+            return_type = t_info.get('return', Any)
+    
+            # Resolve any type variables in the return type
+            resolved_return_type = resolve_type_vars(
+                return_type, obj_type, at_class=method_class
+            )
+    
+            return _MethodTypeReturnInfo(
+                node=current_node,
+                return_type=resolved_return_type,
+                full_type_resolution=True,
+                obj_info=call_site_info
+            )
 
         def process_method_callbacks(self, obj_type: type, node: ast.AST, call_method) -> ast.Call:
             """Call any callbacks that the object has registered. This might change
