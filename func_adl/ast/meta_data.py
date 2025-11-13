@@ -70,14 +70,11 @@ def remove_empty_metadata(a: ast.AST) -> ast.AST:
 
     class _cleaner(ast.NodeTransformer):
         def visit_Call(self, node: ast.Call):
-            n = self.generic_visit(node)
-            assert isinstance(n, ast.Call)
-            if isinstance(n.func, ast.Name) and n.func.id == "MetaData":
-                if len(n.args) == 2:
-                    d = ast.literal_eval(n.args[1])
-                    if isinstance(d, dict) and len(d) == 0:
-                        return n.args[0]
-            return n
+            """TODO: Implement this function"""
+            if isinstance(node.func, ast.Name) and node.func.id == "MetaData":
+                if len(node.args) > 1 and isinstance(node.args[1], ast.Dict) and len(node.args[1].keys) == 0:
+                    return self.visit(node.args[0])
+            return super().visit_Call(node)
 
     return _cleaner().visit(a)
 
