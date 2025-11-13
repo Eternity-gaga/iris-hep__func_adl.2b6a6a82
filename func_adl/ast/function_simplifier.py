@@ -399,7 +399,7 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         )
 
         assert isinstance(node.func.value, ast.Call)
-        seq = node.func.value.args[0]
+        seq = node.func.value.args[1]
 
         # Now rebuild the call
         a = arg_name()
