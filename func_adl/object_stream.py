@@ -87,11 +87,22 @@ class ObjectStream(Generic[T]):
         """
         return self._q_ast
 
-    def clone_with_new_ast(self, new_ast: ast.AST, new_type: type[S]) -> ObjectStream[S]:
-        clone = copy.deepcopy(self)
-        clone._q_ast = new_ast
-        clone._item_type = new_type
-        return clone  # type: ignore
+    def clone_with_new_ast(self, new_ast: ast.AST, new_type: type[S]
+        ) ->ObjectStream[S]:
+        """Create a new ObjectStream with the given AST and type, preserving other attributes
+    
+        Args:
+            new_ast: The new AST to use for the stream
+            new_type: The new type of items in the stream
+        
+        Returns:
+            A new ObjectStream with the specified AST and type
+        """
+        new_stream = ObjectStream(new_ast, new_type)
+        # Copy any additional attributes that might exist
+        if hasattr(self, '_q_metadata'):
+            new_stream._q_metadata = getattr(self, '_q_metadata')
+        return new_stream
 
     def SelectMany(
         self, func: Union[str, ast.Lambda, Callable[[T], Iterable[S]]]
