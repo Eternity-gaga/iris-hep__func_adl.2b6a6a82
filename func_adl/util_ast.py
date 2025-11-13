@@ -308,7 +308,7 @@ class _rewrite_captured_vars(ast.NodeTransformer):
         "If the rewritten call turns into an actual function, then we have to bail"
         old_func = node.func
         rewritten_call = cast(ast.Call, super().generic_visit(node))
-        if isinstance(rewritten_call.func, ast.Constant):
+        if not isinstance(rewritten_call.func, ast.Constant):
             rewritten_call.func = old_func
 
         return rewritten_call
