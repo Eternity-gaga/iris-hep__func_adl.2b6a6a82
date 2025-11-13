@@ -864,33 +864,37 @@ def remap_by_types(
             self._found_types[t_node] = final_type
             return t_node
 
-        def visit_Subscript(self, node: ast.Subscript) -> Any:
+        def visit_Subscript(self, node: ast.Subscript) ->Any:
+            """Process a subscript expression (e.g., x[y]).
+    
+            Visits both the value and slice components, then determines the type
+            of the subscript expression based on the value's type.
+            """
             t_node = self.generic_visit(node)
             assert isinstance(t_node, ast.Subscript)
-            if isinstance(t_node.value, ast.Tuple):
-                _slice = t_node.slice
-                if not isinstance(_slice, ast.Constant):
-                    raise ValueError(
-                        f"Slices must be indexable constants only - {ast.dump(_slice)} is not "
-                        "valid."
-                    )
-                index = _slice.value
-                if len(t_node.value.elts) <= index:
-                    raise ValueError(f"Index {index} out of range for {ast.dump(node.value)}")
-                self._found_types[node] = self.lookup_type(t_node.value.elts[index])
-                self._found_types[t_node] = self.lookup_type(t_node.value.elts[index])
-            elif ((dc := self.lookup_type(t_node.value)) is not None) and is_dataclass(dc):
-                dc_types = get_type_hints(dc)
-                _slice = ast.literal_eval(t_node.slice)
-                if _slice not in dc_types:
-                    raise ValueError(
-                        f"Key {ast.unparse(t_node.slice)} not found in dataclass/dictionary {dc}"
-                    )
-                self._found_types[node] = dc_types[_slice]
+    
+            # Get the type of the value being subscripted
+            value_type = self.lookup_type(t_node.value)
+    
+            # Handle common subscript cases:
+            if value_type in (list, List, dict, Dict):
+                # For lists and dicts, the subscript type is the element type
+                if hasattr(value_type, "__args__"):
+                    # Generic type like List[T] - use the type argument
+                    subscript_type = value_type.__args__[-1]  # Last type arg is value type
+                else:
+                    # Non-parameterized type - default to Any
+                    subscript_type = Any
+            elif value_type == str:
+                # String subscript returns a string
+                subscript_type = str
             else:
-                inner_type = unwrap_iterable(self.lookup_type(t_node.value))
-                self._found_types[node] = inner_type
-                self._found_types[t_node] = inner_type
+                # Unknown type - default to Any
+                subscript_type = Any
+    
+            self._found_types[node] = subscript_type
+            self._found_types[t_node] = subscript_type
+    
             return t_node
 
         def visit_Name(self, node: ast.Name) -> ast.Name:
