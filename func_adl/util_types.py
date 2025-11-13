@@ -101,7 +101,7 @@ def build_type_dict_from_type(t: Type, at_class: Optional[Type] = None) -> Dict[
     return d
 
 
-def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
+def _resolve_type(t: Type, parameters: Dict[str, Type]) ->Optional[Type]:
     """Resolve any parameters in `t` with what we find in `parameters`
 
     int, {} => int
@@ -117,19 +117,23 @@ def _resolve_type(t: Type, parameters: Dict[str, Type]) -> Optional[Type]:
         The resolved type (a copy leaving `t` untouched) if TypeVar's are filled in
         The type if no substitution is required.
     """
-    if isinstance(t, TypeVar):
-        if t.__name__ in parameters:
-            return parameters[t.__name__]
-        return None
-
-    template_params = getattr(t, "__parameters__", None)
-    if template_params is not None and (len(template_params) > 0):
-        resolved_params = [_resolve_type(p, parameters) for p in template_params]
-        if None in resolved_params:
-            return None
-        return t[tuple(resolved_params)]
-
-    # Non-parameterized types are easy
+    # Handle TypeVar case
+    if hasattr(t, '__name__') and t.__name__ in parameters:
+        return parameters[t.__name__]
+    
+    # Handle parameterized types (like List[T])
+    origin = get_origin(t)
+    if origin is not None:
+        args = get_args(t)
+        resolved_args = []
+        for arg in args:
+            resolved_arg = _resolve_type(arg, parameters)
+            if resolved_arg is None:
+                return None
+            resolved_args.append(resolved_arg)
+        return origin[tuple(resolved_args)]
+    
+    # Simple type case
     return t
 
 
@@ -159,18 +163,24 @@ def resolve_type_vars(
     return _resolve_type(parameterized_type, s)  # type: ignore
 
 
-def get_class_name(t: Type) -> str:
-    "Return a name of a class (parameterized if this is a generic)"
-    n = getattr(t, "_name", None)
-    if n is not None:
-        return f'{n}[{",".join(get_class_name(a) for a in t.__args__)}]'
-
-    n = getattr(t, "__name__", None)
-    if n is not None:
-        return n
-
-    # bail because we don't know how to do it nicely here.
-    return str(t)
+def get_class_name(t: Type) ->str:
+    """Return a name of a class (parameterized if this is a generic)"""
+    if isinstance(t, TypeVar):
+        return t.__name__
+    
+    origin = get_origin(t)
+    if origin is None:
+        # Not a parameterized type, just return the class name
+        return t.__name__
+    
+    # Handle parameterized types
+    args = get_args(t)
+    if not args:
+        return origin.__name__
+    
+    # Format with type parameters
+    type_params = ", ".join(get_class_name(arg) for arg in args)
+    return f"{origin.__name__}[{type_params}]"
 
 
 def get_method_and_class(class_object: Type, method_name: str) -> Optional[Tuple[Type, Any]]:
