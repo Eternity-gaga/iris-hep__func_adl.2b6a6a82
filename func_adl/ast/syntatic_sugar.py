@@ -47,7 +47,7 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
 
                 # Turn the if clauses into Where statements
                 for a_if in c.ifs:
-                    where_function = lambda_build(target.id, a_if)
+                    where_function = lambda_build(generators[0].target.id, a_if)
                     source_collection = ast.Call(
                         func=ast.Attribute(attr="Where", value=source_collection, ctx=ast.Load()),
                         args=[where_function],
