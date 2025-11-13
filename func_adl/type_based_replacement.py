@@ -234,8 +234,11 @@ class ObjectStreamInternalMethods(ObjectStream[StreamItem]):
 
 
 def _load_g_collection_classes():
-    "Use for testing to reset a global collection"
-    register_func_adl_os_collection(ObjectStreamInternalMethods)
+    """Use for testing to reset a global collection"""
+    global _g_collection_classes
+    _g_collection_classes = {}
+    # The ObjectStreamInternalMethods class will be re-registered automatically
+    # via its @register_func_adl_os_collection decorator when the module is reloaded
 
 
 def func_adl_callback(
