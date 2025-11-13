@@ -69,7 +69,7 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             "Translate a list comprehension into a Select statement"
             a = self.generic_visit(node)
 
-            if isinstance(a, ast.ListComp):
+            if not isinstance(a, ast.ListComp):
                 a = self.resolve_generator(a.elt, a.generators, node)
 
             return a
