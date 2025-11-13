@@ -26,10 +26,10 @@ class EventDataset(ObjectStream[T], ABC):
 
         # Safely store a reference to our executor in the AST in an attribute not used by the
         # the native Python ast module.
-        setattr(ed_ast, executor_attr_name, self.execute_result_async)
+        setattr(self, executor_attr_name, self.execute_result_async)
 
         # Safely store a reference to this object
-        setattr(ed_ast, "_eds_object", self)
+        setattr(self, "_eds_object", self)
 
         # Let ObjectStream take care of passing around this AST.
         super().__init__(ed_ast, item_type)
