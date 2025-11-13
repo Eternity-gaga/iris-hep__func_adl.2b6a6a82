@@ -78,7 +78,7 @@ def resolve_syntatic_sugar(a: ast.AST) -> ast.AST:
             "Translate a generator into a Select statement"
             a = self.generic_visit(node)
 
-            if isinstance(a, ast.GeneratorExp):
+            if not isinstance(a, ast.GeneratorExp):
                 a = self.resolve_generator(a.elt, a.generators, node)
 
             return a
