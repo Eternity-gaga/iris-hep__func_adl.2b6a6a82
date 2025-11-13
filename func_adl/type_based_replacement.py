@@ -436,7 +436,7 @@ class _MethodTypeReturnInfo:
     full_type_resolution: bool
 
     # The object we actually did the call against
-    obj_info: Optional[_MethodObjectCandidate]
+    obj_info: _MethodObjectCandidate
 
 
 T = TypeVar("T")
