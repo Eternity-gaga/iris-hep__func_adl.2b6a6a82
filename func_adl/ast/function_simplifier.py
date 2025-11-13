@@ -220,11 +220,7 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         _, select_args = unpack_Call(parent_select)
         assert (select_args is not None) and len(select_args) == 2
         seq = select_args[0]
-        func_f = select_args[1]
         assert isinstance(func_f, ast.Lambda)
-        func_g = selection
-
-        w = function_call("SelectMany", [seq, self.visit(convolute(func_g, func_f))])
         return w
 
     def visit_SelectMany_of_SelectMany(self, parent: ast.Call, selection: ast.Lambda):
