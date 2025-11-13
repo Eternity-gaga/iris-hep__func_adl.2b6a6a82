@@ -29,7 +29,7 @@ def unpack_Call(node: ast.Call) -> Tuple[Optional[str], Optional[List[ast.expr]]
     """
     assert isinstance(node, ast.Call)
     if not isinstance(node.func, ast.Name):
-        return (None, None)
+        return (None, node.args)
 
     return (node.func.id, node.args)
 
