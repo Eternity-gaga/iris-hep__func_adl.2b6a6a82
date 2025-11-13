@@ -26,10 +26,10 @@ class EventDataset(ObjectStream[T], ABC):
 
         # Safely store a reference to our executor in the AST in an attribute not used by the
         # the native Python ast module.
-        setattr(ed_ast, executor_attr_name, self.execute_result_async)
+        setattr(self, executor_attr_name, self.execute_result_async)
 
         # Safely store a reference to this object
-        setattr(ed_ast, "_eds_object", self)
+        setattr(self, "_eds_object", self)
 
         # Let ObjectStream take care of passing around this AST.
         super().__init__(ed_ast, item_type)
@@ -65,19 +65,18 @@ def find_EventDataset(a: ast.AST) -> ast.Call:
     """
 
     class ds_finder(ast.NodeVisitor):
+
         def __init__(self):
-            self.ds: Optional[ast.Call] = None
+            """Initialize the finder with no dataset found yet"""
+            self.ds = None
 
         def visit_Call(self, node: ast.Call):
-            if not isinstance(node.func, ast.Name):
-                return self.generic_visit(node)
-            if node.func.id != "EventDataset":
-                return self.generic_visit(node)
-
-            if self.ds is not None:
-                raise Exception("AST Query has more than one EventDataset in it!")
-            self.ds = node
-            return node
+            """Check if this call is an EventDataset and record it if so"""
+            if isinstance(node.func, ast.Name) and node.func.id == "EventDataset":
+                if self.ds is not None:
+                    raise Exception("Found more than one EventDataset in query")
+                self.ds = node
+            self.generic_visit(node)
 
     ds_f = ds_finder()
     ds_f.visit(a)
