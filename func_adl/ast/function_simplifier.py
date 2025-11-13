@@ -209,7 +209,8 @@ class simplify_chained_calls(FuncADLNodeTransformer):
             selection = self.visit(transform)
             return make_Select(parent_select, selection)
 
-    def visit_SelectMany_of_Select(self, parent_select: ast.Call, selection: ast.Lambda):
+    def visit_SelectMany_of_Select(self, parent_select: ast.Call, selection:
+        ast.Lambda):
         """
         seq.Select(x: f(x)).SelectMany(y: g(y))
         => SelectMany(Select(seq, x: f(x)), y:g(y))
@@ -217,15 +218,18 @@ class simplify_chained_calls(FuncADLNodeTransformer):
         seq.SelectMany(x: f(x).Select(y: g(y)))
         => SelectMany(seq, x: Select(f(x), y: g(y)))
         """
-        _, select_args = unpack_Call(parent_select)
-        assert (select_args is not None) and len(select_args) == 2
-        seq = select_args[0]
-        func_f = select_args[1]
+        _, args = unpack_Call(parent_select)
+        assert args is not None
+        source = args[0]
+        func_f = args[1]
         assert isinstance(func_f, ast.Lambda)
         func_g = selection
 
-        w = function_call("SelectMany", [seq, self.visit(convolute(func_g, func_f))])
-        return w
+        # Convolute the two functions
+        new_selection = self.visit(convolute(func_g, func_f))
+
+        # And return the parent select with the new selection function
+        return function_call("SelectMany", [source, new_selection])
 
     def visit_SelectMany_of_SelectMany(self, parent: ast.Call, selection: ast.Lambda):
         """
